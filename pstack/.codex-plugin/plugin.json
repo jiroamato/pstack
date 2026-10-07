@@ -1,0 +1,36 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "pstack",
+	"version": "0.15.15",
+	"description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+	"author": {
+		"name": "Lauren Tan"
+	},
+	"homepage": "https://github.com/jiroamato/pstack",
+	"repository": "https://github.com/jiroamato/pstack",
+	"license": "MIT",
+	"keywords": [
+		"pstack",
+		"poteto-mode",
+		"workflow",
+		"principles",
+		"agent-style",
+		"subagents",
+		"unslop"
+	],
+	"extensions": {
+		"com.openai": {
+			"interface": {
+				"displayName": "pstack",
+				"shortDescription": "Rigorous agent workflows you can parallelize",
+				"longDescription": "poteto's engineering skills for Codex: poteto-mode playbooks, how, why, architect, arena, swarm, interrogate, tdd, unslop, and twenty-four one-rule principles. Ported from the Cursor plugin.",
+				"developerName": "jiroamato",
+				"category": "Developer Tools",
+				"capabilities": ["Read", "Write"],
+				"websiteURL": "https://github.com/jiroamato/pstack",
+				"defaultPrompt": ["Use $poteto-mode to fix this bug. Reproduce first, then fix and verify."],
+				"logo": "./assets/logo.png"
+			}
+		}
+	}
+}

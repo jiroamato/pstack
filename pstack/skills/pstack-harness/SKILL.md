@@ -1,0 +1,54 @@
+---
+name: pstack-harness
+description: Platform adapter for pstack on Claude Code and Codex. Read it when a pstack skill tells you to spawn a subagent, pick a model for a role, read the models file, find transcripts, ask a structured question, loop until a predicate holds, isolate parallel workers, or invoke another pstack skill.
+---
+
+# pstack harness
+
+pstack was written for Cursor. This file maps every Cursor primitive the skills name onto Claude Code and Codex. Skills reference rows here by name in bold, as in "spawn per the harness **spawn** row". Read the row, apply it, move on.
+
+## Detect the harness
+
+- **Claude Code** when your tools include `Agent`, `Skill`, `AskUserQuestion`, and `TodoWrite`.
+- **Codex** when your tools include `spawn_agent`, `wait_agent`, `request_user_input`, and `update_plan`.
+
+When neither matches, say so and apply the closest row by hand.
+
+## Rows
+
+| Row | pstack text says | Claude Code | Codex |
+|---|---|---|---|
+| **skill** | `/name`, `$name`, or "the **name** skill" | `Skill` tool with `pstack:name`, or read `../name/SKILL.md` relative to this file | `$name`, or read `../name/SKILL.md` relative to this file |
+| **spawn** | `Task`, "spawn a subagent" | `Agent` tool. Fields: `subagent_type`, `prompt`, `description`, `model`, `run_in_background: true` | `spawn_agent`. Fields: `agent_type`, `message`, `model`, `reasoning_effort`, `fork_context: false`. Spawns are asynchronous. Collect with `wait_agent`, steer with `send_input`, finish with `close_agent` |
+| **default agent** | `generalPurpose`, `general-purpose` | `general-purpose` | `default` |
+| **read-only** | `readonly: true` | `subagent_type: "Explore"`. It cannot write. It has no MCP tools | `agent_type: "explorer"`. Tell it not to write |
+| **read-write** | `readonly: false`, "agent mode" | `general-purpose`. MCP tools stay available | `default`, or `worker` for implementation. MCP tools stay available |
+| **poteto-agent** | `subagent_type: "poteto-agent"` | `subagent_type: "pstack:poteto-agent"` | `agent_type: "poteto-agent"` once `setup-pstack` has installed `~/.codex/agents/poteto-agent.toml`. Before that, `default` with "read the `poteto-mode` skill in full before any work" as the first line of the message |
+| **comment-sicko** | `subagent_type: "Comment Sicko"` | `subagent_type: "pstack:comment-sicko"` | `agent_type: "comment-sicko"` once installed by `setup-pstack`. Before that, `explorer` with the body of `codex/agents/comment-sicko.toml` as the message |
+| **models file** | `~/.cursor/rules/pstack-models.mdc`, "the rule" | `~/.pstack/models.md`, section `## claude-code` | `~/.pstack/models.md`, section `## codex` |
+| **model** | `model: <slug>` | `model` takes `opus`, `sonnet`, `haiku`, `fable`, or a full model id. Effort is session-wide on Claude Code (`/effort`, `effortLevel` in settings, or `CLAUDE_CODE_EFFORT_LEVEL`), so a role value carries no effort | A role value is `<model>@<effort>`. Pass `model` and `reasoning_effort` separately. Effort is one of `low`, `medium`, `high`, `xhigh`, `max`. If the build rejects `model` or `reasoning_effort`, omit them and say so |
+| **inherit** | `inherit-parent`, `auto` | Omit `model` | Omit `model` and `reasoning_effort` |
+| **tiers** | "the code tier default", "the judgment tier default" | code tier `sonnet`, judgment tier `opus` | code tier `gpt-6-luna@xhigh`, judgment tier `gpt-6-astra@xhigh` |
+| **families** | "a different model family" | Every model is Claude. Treat `opus`, `sonnet`, `haiku`, and `fable` as the families | Every model is GPT. Treat `gpt-6-astra`, `gpt-6.1-sol`, and `gpt-6-luna` as the families |
+| **background** | `run_in_background: true` | Pass it as written | Nothing to pass. Every spawn runs in the background |
+| **isolation** | `environment: "cloud"`, `cloud_base_branch` | `isolation: "worktree"` on the `Agent` call. Name the base branch in the prompt | Create a `git worktree` per worker under the repo's worktree directory and name its path and base branch in the message. The Codex app's worktree option does the same for a whole thread |
+| **ask** | `AskQuestion` | `AskUserQuestion` | `request_user_input` |
+| **todo** | "open a todolist" | `TodoWrite` | `update_plan` |
+| **loop** | `/loop`, `/loop until X`, `/loop 1h` | `/loop <interval> <prompt>` is built in. Inside a task, `ScheduleWakeup` for dynamic pacing or `CronCreate` for a fixed interval | No built-in loop. Inside the task, poll with a shell loop such as `until <check>; do sleep 300; done`, or spawn a `monitor` agent that watches the event and reports. For a schedule that outlives the session, the Codex app's Automations |
+| **keep the mode on** | "Custom Mode", "Option+Enter" | Start the session as the agent: `claude --agent pstack:poteto-agent`, or `"agent": "pstack:poteto-agent"` in settings. Or add one line to `CLAUDE.md`: "Apply the pstack:poteto-mode skill to any non-trivial task." Skill content also stays in context after one `/pstack:poteto-mode` call | Add one line to `AGENTS.md` or `~/.codex/AGENTS.md`: "Apply $poteto-mode to any non-trivial task." |
+| **skill-creator** | `create-skill`, "Cursor's built-in for authoring SKILL.md" | `skill-creator` from the `anthropic-skills` plugin when installed. Otherwise run the checks in the Authoring a skill playbook by hand | `$skill-creator`, bundled with Codex |
+| **project skills** | `.cursor/skills/<name>/` | `.claude/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
+| **user skills** | `~/.cursor/skills/<name>/` | `~/.claude/skills/<name>/SKILL.md` | `~/.agents/skills/<name>/SKILL.md` |
+| **transcripts** | `agent-transcripts/`, `~/.cursor/projects/<slug>/` | `~/.claude/projects/<slug>/<session-id>.jsonl`. `<slug>` is the absolute workspace path with every `/`, `\`, and `:` turned into `-`, so `/Users/you/proj` becomes `-Users-you-proj` and `C:\Users\you\proj` becomes `C--Users-you-proj`. Subagent transcripts sit under `<slug>/<session-id>/subagents/`. Read only the slug for the active workspace | `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<id>.jsonl`. The first line is `session_meta` and carries `cwd`. Keep only files whose `cwd` is the active workspace |
+| **verification harness** | `control-ui`, `control-cli` from `cursor-team-kit` | The project's `verify-<app>` skill from `/create-verification-skill`. For a browser, the Claude in Chrome or Playwright MCP tools in the session. For a CLI, drive the binary from `Bash` | The project's `verify-<app>` skill. For a browser, the Codex browser or Playwright MCP tools in the session. For a CLI, drive the binary from the shell |
+| **deslop** | `/deslop` from `cursor-team-kit` | Not bundled. Before each commit, remove narrating comments, redundant guards, dead abstractions, and placeholder names from the diff, then run `/pstack:no-comments` | Same, then `$no-comments` |
+| **plugin root** | `~/.cursor/plugins/` | `${CLAUDE_PLUGIN_ROOT}` in skill text, `~/.claude/plugins/` on disk | `~/.codex/plugins/cache/<marketplace>/pstack/<version>/` |
+| **review bots** | "Bugbot" | Any automated reviewer on the PR. Claude Code review, Copilot review, Bugbot. Same skeptical posture | Same, including Codex code review |
+| **worktree dir** | `.cursor/worktrees/` | `.claude/worktrees/<name>` for `isolation: "worktree"` agents | `~/.codex/worktrees/` for app worktrees |
+
+## Rules that hold on both
+
+- A skill that names a role line reads the models file first. A missing file or missing line means the default named in the skill. Read the section for the harness you detected and ignore the other.
+- Spawn every parallel subagent in one message. On Codex, follow the spawns with one `wait_agent` for all of them.
+- Never invent a model id. When a spawn rejects the configured model, retry on the tier default and say so in the reply.
+- `Comment Sicko` and `poteto-agent` are agent definitions, not skills. Spawn them. Do not invoke them as skills.

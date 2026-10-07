@@ -1,0 +1,26 @@
+{
+	"name": "pstack",
+	"displayName": "pstack",
+	"version": "0.15.15",
+	"description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+	"author": {
+		"name": "Lauren Tan"
+	},
+	"homepage": "https://github.com/jiroamato/pstack",
+	"repository": "https://github.com/jiroamato/pstack",
+	"license": "MIT",
+	"keywords": [
+		"pstack",
+		"poteto-mode",
+		"workflow",
+		"principles",
+		"agent-style",
+		"subagents",
+		"unslop"
+	],
+	"metadata": {
+		"upstream": "https://github.com/cursor/plugins/tree/main/pstack",
+		"upstreamVersion": "0.15.15",
+		"port": "Claude Code and Codex port by jiroamato"
+	}
+}

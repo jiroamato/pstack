@@ -1,0 +1,20 @@
+{
+	"name": "pstack-plugins",
+	"interface": {
+		"displayName": "pstack plugins"
+	},
+	"plugins": [
+		{
+			"name": "pstack",
+			"source": {
+				"source": "local",
+				"path": "./pstack"
+			},
+			"policy": {
+				"installation": "AVAILABLE",
+				"authentication": "ON_INSTALL"
+			},
+			"category": "Developer Tools"
+		}
+	]
+}

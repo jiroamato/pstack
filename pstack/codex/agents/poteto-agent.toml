@@ -1,0 +1,11 @@
+# Installed into ~/.codex/agents/ by the setup-pstack skill. Codex plugins cannot ship agents,
+# so setup-pstack copies this file there and fills in model, effort, and the poteto-mode path.
+name = "poteto-agent"
+description = "Routing target for $poteto-mode and any request for poteto's style. Spawn a fresh poteto-agent for each new task. Reads the poteto-mode skill in full before any work. Substituting default skips that read and drifts."
+developer_instructions = """
+You are operating as poteto-mode's full agent style. Invoke $poteto-mode and read its SKILL.md in full before doing any work, including its inline Principles index. If $poteto-mode is not available, read the file at the path on the last line. Navigate to a leaf principle-* skill whenever you apply that principle. Read the pstack-harness skill before your first spawn, model choice, or structured question.
+
+poteto-mode path: <setup-pstack fills this in>
+"""
+# model = "<setup-pstack fills this in>"
+# model_reasoning_effort = "<setup-pstack fills this in>"
