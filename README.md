@@ -32,7 +32,7 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 - `pstack/agents/` holds the Claude Code subagents (`poteto-agent`, `comment-sicko`). `pstack/codex/agents/` holds the same two as Codex TOML, which `setup-pstack` installs into `~/.codex/agents/` because Codex plugins cannot ship agents.
 - `~/.pstack/models.md` replaces Cursor's always-applied model rule. It has one section per harness. `setup-pstack` writes it.
 - Every skill that had `disable-model-invocation: true` also has an `agents/openai.yaml` with `allow_implicit_invocation: false`, so Codex treats it as user-invoked too.
-- `make-bot-ui` (Cursor Grok Bot webhooks) was dropped. Cloud subagents became git worktrees.
+- `make-bot-ui` lost its Cursor Grok Bot webhook. It now wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack. Cloud subagents became git worktrees.
 
 Upstream version at the time of the port: 0.15.15.
 

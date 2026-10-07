@@ -91,6 +91,10 @@ The [Eval playbook](../../skills/poteto-mode/playbooks/eval.md) is built around 
 
 Read every output yourself before accepting the verdict. If you disagree with the judge, suspect the rubric before you suspect your judgment.
 
+## Build a bot UI with `/make-bot-ui`
+
+One situational skill is for people who want to drive an agent from a page instead of a prompt. [`/make-bot-ui`](../../skills/make-bot-ui/SKILL.md) builds a small page whose buttons wake a bot. For example, you could swipe through a review queue and have each swipe ask the bot to act on that item. It knows three bots: a Claude Code session over a channel on this machine, Claude Code with the reply sent to your phone through the official Telegram channel plugin, and a ChatGPT Dot that watches a Slack channel. A server on your machine holds every token, so no secret reaches the browser or the chat. The skill also covers exposing the page on Tailscale behind a gate token. Channels are a Claude Code research preview, and Codex has none, so Codex users take the Dot route.
+
 **Pitfall:** don't edit a skill mid-task because it's misbehaving. Fix it in its own PR and keep the task moving. A skill edit that ships tangled into feature work is invisible to review and impossible to evaluate.
 
 Next: [Recipes and pitfalls](./10-recipes-and-pitfalls.md).

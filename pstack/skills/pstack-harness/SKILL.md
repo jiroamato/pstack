@@ -1,6 +1,6 @@
 ---
 name: pstack-harness
-description: Platform adapter for pstack on Claude Code and Codex. Read it when a pstack skill tells you to spawn a subagent, pick a model for a role, read the models file, find transcripts, ask a structured question, loop until a predicate holds, isolate parallel workers, or invoke another pstack skill.
+description: Platform adapter for pstack on Claude Code and Codex. Read it when a pstack skill tells you to spawn a subagent, pick a model for a role, read the models file, find transcripts, ask a structured question, loop until a predicate holds, isolate parallel workers, push an event into a session from outside, or invoke another pstack skill.
 ---
 
 # pstack harness
@@ -34,6 +34,7 @@ When neither matches, say so and apply the closest row by hand.
 | **isolation** | `environment: "cloud"`, `cloud_base_branch` | `isolation: "worktree"` on the `Agent` call. Name the base branch in the prompt | Create a `git worktree` per worker under the repo's worktree directory and name its path and base branch in the message. The Codex app's worktree option does the same for a whole thread |
 | **ask** | `AskQuestion` | `AskUserQuestion` | `request_user_input` |
 | **todo** | "open a todolist" | `TodoWrite` | `update_plan` |
+| **channels** | "webhook routine", "Grok Bot webhook", "sender key" | Channels, a research preview. A channel is an MCP server in `.mcp.json` that declares the `claude/channel` capability and emits `notifications/claude/channel`. A custom one loads with `claude --dangerously-load-development-channels server:<name>`. An official plugin such as Telegram loads with `claude --channels plugin:telegram@claude-plugins-official`. The wake is a `<channel source="<name>">` tag. `/make-bot-ui` builds on it | None. Codex cannot push an event into a session. Use a ChatGPT Dot that watches a Slack channel, as `/make-bot-ui` describes |
 | **loop** | `/loop`, `/loop until X`, `/loop 1h` | `/loop <interval> <prompt>` is built in. Inside a task, `ScheduleWakeup` for dynamic pacing or `CronCreate` for a fixed interval | No built-in loop. Inside the task, poll with a shell loop such as `until <check>; do sleep 300; done`, or spawn a `monitor` agent that watches the event and reports. For a schedule that outlives the session, the Codex app's Automations |
 | **keep the mode on** | "Custom Mode", "Option+Enter" | Start the session as the agent: `claude --agent pstack:poteto-agent`, or `"agent": "pstack:poteto-agent"` in settings. Or add one line to `CLAUDE.md`: "Apply the pstack:poteto-mode skill to any non-trivial task." Skill content also stays in context after one `/pstack:poteto-mode` call | Add one line to `AGENTS.md` or `~/.codex/AGENTS.md`: "Apply $poteto-mode to any non-trivial task." |
 | **skill-creator** | `create-skill`, "Cursor's built-in for authoring SKILL.md" | `skill-creator` from the `anthropic-skills` plugin when installed. Otherwise run the checks in the Authoring a skill playbook by hand | `$skill-creator`, bundled with Codex |

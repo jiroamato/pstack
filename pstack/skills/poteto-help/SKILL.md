@@ -87,6 +87,7 @@ The default answer is `/poteto-mode`, which runs most of the others when its ste
 | Turn their own working habits into a personal mode skill | [`/automate-me`](../automate-me/SKILL.md) |
 | Turn what a finished task taught into skill edits | [`/reflect`](../reflect/SKILL.md) |
 | Stop agents from repeating the same mistakes in this repo | [`/correct`](../correct/SKILL.md) |
+| Build a page whose buttons wake a bot: a Claude Code channel, Telegram, or a ChatGPT Dot through Slack | [`/make-bot-ui`](../make-bot-ui/SKILL.md) |
 | Find their way around pstack | `/poteto-help` |
 
 If a skill directory next to this one is missing from the table, read its frontmatter and route by its description. The `principle-*` directories are covered under principles below.
@@ -104,7 +105,6 @@ Not in pstack:
 
 - `/deslop`, `control-cli`, and `control-ui` were Cursor plugin skills. The harness **deslop** and **verification harness** rows say what to do instead.
 - `/loop` is a Claude Code built-in. Codex has no loop command, so the harness **loop** row uses a polling loop or a monitor agent. `skill-creator` authors skills on both.
-- `/make-bot-ui` (Cursor Grok Bot webhooks) was not ported.
 - pstack has no `/orchestrate` skill. Orchestrate is a `/poteto-mode` playbook. If the slash menu shows `/orchestrate`, another plugin provides it.
 
 ## Playbooks and principles

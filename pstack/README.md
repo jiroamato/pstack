@@ -136,6 +136,7 @@ to keep [`/poteto-mode`](./skills/poteto-mode/SKILL.md) on across turns, follow 
 | [`/swarm`](./skills/swarm/SKILL.md) | you want N parallel workers across different slices or races, then one aggregated report. |
 | [`/interrogate`](./skills/interrogate/SKILL.md) | you have a diff and want different models to try to break it, including a strict code-quality lens. |
 | [`/automate-me`](./skills/automate-me/SKILL.md) | you want your own `-mode` skill, drafted from how you've actually worked. |
+| [`/make-bot-ui`](./skills/make-bot-ui/SKILL.md) | you want a page or dashboard whose buttons wake a bot: a claude code session over a channel, claude code with the reply on telegram, or a chatgpt dot through slack. covers the secret handoff and tailscale. |
 | [`pstack-harness`](./skills/pstack-harness/SKILL.md) | the port's adapter. maps every cursor primitive the skills name (subagents, models, transcripts, loops, custom modes) onto claude code and codex. the skills read it. you rarely invoke it. |
 | [`/setup-pstack`](./skills/setup-pstack/SKILL.md) | you want to pick which models pstack uses per role. detects your models and writes `~/.pstack/models.md`. on codex it also installs the two pstack agents. |
 | [`/reflect`](./skills/reflect/SKILL.md) | a long task landed and you want the recipe captured as a skill edit. |
@@ -256,7 +257,8 @@ a few things upstream `poteto-mode` leaned on were cursor-only. the [`pstack-har
 - `control-cli` and `control-ui` become your project's `verify-<app>` skill from `/create-verification-skill`, plus the browser and cli tools in your session (the **verification harness** row).
 - `/create-skill` becomes `skill-creator`, which both harnesses ship (the **skill-creator** row).
 - `/loop` is a claude code built-in. codex gets a polling loop or a monitor agent (the **loop** row).
-- `/make-bot-ui` (cursor grok bot webhooks) and `environment: "cloud"` subagents have no counterpart and were dropped. parallel workers isolate in git worktrees instead (the **isolation** row).
+- `/make-bot-ui` lost its cursor grok bot webhook. it now wakes a claude code session over a channel, claude code with the reply on telegram, or a chatgpt dot through slack (the **channels** row).
+- `environment: "cloud"` subagents have no counterpart and were dropped. parallel workers isolate in git worktrees instead (the **isolation** row).
 
 ## why are there no planning skills?
 
