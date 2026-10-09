@@ -13,11 +13,13 @@ Do not force a test when it would be impractical. If the available test would re
 ## Workflow
 
 1. **Understand the bug.** Identify the intended behavior, current behavior, affected path, and smallest observable reproduction.
+   For a web, IDE, or Electron repro, load [`control-ui`](../control-ui/SKILL.md); for CLI/TUI, load [`control-cli`](../control-cli/SKILL.md). Read [`pstack-harness`](../pstack-harness/SKILL.md) for invocation and use any project verification skill for app-specific steps. A unit test supplements the affected user flow.
 2. **Choose the narrowest executable check.** Prefer the closest unit, component, integration, or regression test already used for that codepath. If no practical test path is obvious, do not create one from scratch just to satisfy the workflow.
 3. **Write the failing test first.** Add the smallest focused test that would have caught the bug. The test should encode intended behavior, not mirror the current implementation.
 4. **Run the new test before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the test or reproduction before editing the implementation.
 5. **Fix the bug.** Make the smallest production change that satisfies the intended behavior while preserving nearby contracts.
 6. **Rerun the regression test.** Confirm the test now passes.
+7. **Clean and verify the final diff.** Load [`deslop`](../deslop/SKILL.md) before committing or handing back the fix. Rerun the affected test after cleanup and repeat the original UI or CLI/TUI repro with the same loaded driver.
 
 ## If a Failing Test Is Impractical
 

@@ -69,6 +69,8 @@ As results come back, build a unified picture:
 
 You are the lead reviewer, a pragmatic senior engineer, not a neutral aggregator.
 
+When confirming a finding needs live web, IDE, or Electron behavior, load [`control-ui`](../control-ui/SKILL.md); for CLI/TUI, load [`control-cli`](../control-cli/SKILL.md), per the harness **verification harness** row. Use any project verification skill for app-specific steps. Keep the reviewed diff unchanged; report a missing driver as a verification gap.
+
 Read `references/lead-judgment.md` for the full framework.
 
 Categorize every finding using these buckets:

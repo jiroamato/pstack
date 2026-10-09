@@ -50,7 +50,7 @@ The verdict comes back as faster, slower, no measurable difference, or inconclus
 
 ## Create a project verification skill
 
-The UI bullet above hides a real requirement. The agent needs a scripted way to drive your app. If your project has one, great. If not, run:
+The UI bullet above hides a real requirement. The agent needs a scripted way to drive your app. Bundled [`/control-ui`](../../skills/control-ui/SKILL.md) and [`/control-cli`](../../skills/control-cli/SKILL.md) provide generic browser and terminal workflows using tools available in the session. `poteto-mode` uses them when no project verification skill exists. For repeatable app-specific commands, selectors, and a feature map, run:
 
 ```text
 /create-verification-skill

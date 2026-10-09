@@ -25,6 +25,8 @@ First, read recent commits, reverts, review comments, agent instruction files, a
 
 Then fix the most frequent classes now, one commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
 
+Load [`deslop`](../deslop/SKILL.md) before each fix commit and rerun affected checks after cleanup. If a correction affects web, IDE, or Electron behavior, load [`control-ui`](../control-ui/SKILL.md) for before/after proof; for CLI/TUI, load [`control-cli`](../control-cli/SKILL.md). Read [`pstack-harness`](../pstack-harness/SKILL.md) for invocation and use any project verification skill for app-specific steps.
+
 ## Keep the rule table
 
 Last, keep a table in the agent instruction file that pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.

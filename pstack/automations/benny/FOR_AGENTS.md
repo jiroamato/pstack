@@ -43,7 +43,7 @@ i want two automations (claude code scheduled tasks, or codex automations) that 
 - tracker: `<type, team, project, labels, intake status>`
 - routing map: `<path or none>`
 - triage identity: `<slack identity>`
-- control skill: `<configured skill or adapter>`
+- app-specific verification skill/adapter: `<configured skill using pstack control-ui for web/IDE/Electron>`
 - feature map: `<committed same-repo path outside the copied pack, or behavior to paraphrase>`
 - models: `<triage, reproduce, code, media review>`
 - status emoji strings: `<seen, reproducing, reproduced, blocked, fixing, failed, pull request opened>`

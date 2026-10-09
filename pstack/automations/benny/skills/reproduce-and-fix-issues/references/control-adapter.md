@@ -1,6 +1,6 @@
 # Control-adapter contract
 
-Benny does not know how to start or drive every app. The user must configure one control skill or adapter that implements this contract for the target app.
+Benny does not know how to start or drive every app. Configure an app-specific verification skill or adapter that implements this contract. For web, IDE, or Electron driving, that skill loads bundled pstack `control-ui` and supplies the app-specific launch commands, selectors, and feature map. There is no separate generic `control` skill. The generic `control-ui` skill alone does not supply all of Benny's app-specific capabilities.
 
 Set its skill name in `control.skill_name`.
 

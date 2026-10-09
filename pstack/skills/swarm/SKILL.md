@@ -33,6 +33,8 @@ When a worker must start from a non-default pushed branch, name that branch in i
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.
 
+For a code-writing worker, include a call to load [`deslop`](../deslop/SKILL.md) before each commit and its final code handoff. For workers that drive web, IDE, or Electron behavior, include [`control-ui`](../control-ui/SKILL.md); for CLI/TUI driving, [`control-cli`](../control-cli/SKILL.md). Use the harness **skill** and **verification harness** rows, and include any project verification skill. Read-only workers do not clean or commit the target diff.
+
 If a worker drops out, proceed with N-1 and note it.
 
 ## Phase C: Aggregate

@@ -35,13 +35,16 @@ Create `orchestrate/<project-slug>/` in the current agent's store (path in the s
 
 Your prompts to agents are your only product, and a sloppy brief compounds into slop across the whole tree. Every spawn carries all of it. A field you cannot fill is a unit you have not scoped yet.
 
+Code-writing briefs require loading bundled `deslop` before each commit and final code handoff (harness **deslop** row). UI verification briefs require loading `control-ui`; CLI/TUI briefs require `control-cli` (harness **verification harness** row). Include any project verification skill for app-specific steps. A skill call loads and follows its `SKILL.md`, even when the worker cannot invoke a slash command.
+
 ```
 GOAL         one sentence, the outcome, executable by a stranger with no chat access
 SCOPE        paths this unit may write; paths it may not; its exclusive worktree or branch
 CONTEXT      pointers to files and PRs; upstream reports pasted in full when this unit
              depends on them, because workers cannot see siblings
 ACCEPTANCE   checkable criteria, one per line
-VERIFY       exact commands or the control-skill path, plus known gotchas
+VERIFY       control-ui for web/IDE/Electron or control-cli for CLI/TUI; project verify
+             skill path and exact commands when present, plus known gotchas
 TIMEBOX      rough cap on runtime; on expiry, return partial findings and stop rather than run on
 FORBIDDEN    no gt, no rebase, no force-push, no fixes outside scope, plus unit-specific bans
 REPORT       status, branch, head SHA, PRs, verdict, what you actually ran, deviations,

@@ -107,7 +107,7 @@ Ask for or confirm:
 - Issue tracker type, team, project, labels, and intake status
 - Tracker adapter skill or MCP actions
 - Optional routing map path
-- Required control skill name
+- Required app-specific verification skill name (uses bundled pstack `control-ui` for web/IDE/Electron)
 - Required user-facing feature-map path
 - Status emoji strings
 - Pull request URL format
@@ -116,7 +116,7 @@ Ask for or confirm:
 
 Use only model ids shown as available in the user's model picker or supported model list. Do not guess a slug and do not carry over a private default.
 
-The source channel, triage identity, repository, tracker adapter, control skill, and feature map must be explicit. Fail setup if any required value stays ambiguous.
+The source channel, triage identity, repository, tracker adapter, app-specific verification skill, and feature map must be explicit. Fail setup if any required value stays ambiguous. There is no separate generic `control` skill; web/IDE/Electron driving uses bundled pstack `control-ui` with the configured app-specific adapter.
 
 Use pstack's `unslop` skill on the final automation names, descriptions, and prompt shims before saving them.
 

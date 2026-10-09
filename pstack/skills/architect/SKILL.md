@@ -54,6 +54,8 @@ If the human pushes back on the shape (in a checkpoint or after the fact), treat
 
 Replace `not implemented` bodies with code, pseudocode with logic. The synthesized sketch is the contract.
 
+For code you keep, load [`deslop`](../deslop/SKILL.md) before each commit and the final handoff. For web, IDE, or Electron behavior, load [`control-ui`](../control-ui/SKILL.md) and verify the user flow; for CLI/TUI behavior, load [`control-cli`](../control-cli/SKILL.md). Read [`pstack-harness`](../pstack-harness/SKILL.md) for invocation and use a project `verify-<app>` skill for app-specific steps. Put these calls in implementation delegates' briefs too.
+
 Deviations from the sketch are signal worth surfacing, not friction to absorb silently. If a function needs a parameter the sketch didn't anticipate, ask whether the sketch was wrong, the requirement was missed, or the implementation is overreaching.
 
 ## Phase E: Scrap when the architecture is wrong

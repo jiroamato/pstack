@@ -34,6 +34,8 @@ Spawn all N subagents in one message with `run_in_background: true`, each with t
 
 Each rationale names the alternatives the candidate considered and what it rejected.
 
+For runnable UI candidates, each brief tells the runner to load [`control-ui`](../control-ui/SKILL.md); for CLI/TUI candidates, [`control-cli`](../control-cli/SKILL.md). Include the project verification skill when one exists. Read the harness **verification harness** row; design-only candidates need no live app run.
+
 If a candidate fails to produce output, proceed with N-1 and note the dropout in the synthesis record.
 
 ## Phase C: Cross-judge
@@ -63,6 +65,8 @@ When N candidates converge on the same shape, that is a strong agreement signal.
 ## Phase F: Verify
 
 The synthesized artifact has to hold up under the same scrutiny as any other output, per the **prove-it-works** principle skill.
+
+For production code, load [`deslop`](../deslop/SKILL.md) before committing or handing back the synthesized diff, then rerun affected checks. Verify a UI result through `control-ui`, or a CLI/TUI result through `control-cli`, per the harness **verification harness** row. Throwaway prototypes keep their prototype workflow.
 
 If verification surfaces a problem the arena did not catch, either Phase A was wrong (re-frame and re-run) or one candidate caught it and you missed the graft (go back to Phase E). Don't paper over.
 

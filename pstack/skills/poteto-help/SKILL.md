@@ -101,9 +101,12 @@ Close calls:
 - `/recall` rebuilds context across recent chats. Resuming one specific chat or branch is the Session pickup playbook.
 - `/figure-it-out` designs one rigorous run. The Orchestrate playbook runs a program that spans days and many PRs. The Autonomous run playbook drives one task to a finish condition.
 
+Bundled from Cursor's team kit:
+
+- `/deslop` cleans code before commit. `/control-cli` drives CLI/TUI flows and `/control-ui` drives web, IDE, or Electron flows using available tools. There is no separate `/control` skill. The harness **deslop** and **verification harness** rows load them; a project's `verify-<app>` skill supplies app-specific commands and feature coverage alongside the driver.
+
 Not in pstack:
 
-- `/deslop`, `control-cli`, and `control-ui` were Cursor plugin skills. The harness **deslop** and **verification harness** rows say what to do instead.
 - `/loop` is a Claude Code built-in. Codex has no loop command, so the harness **loop** row uses a polling loop or a monitor agent. `skill-creator` authors skills on both.
 - pstack has no `/orchestrate` skill. Orchestrate is a `/poteto-mode` playbook. If the slash menu shows `/orchestrate`, another plugin provides it.
 

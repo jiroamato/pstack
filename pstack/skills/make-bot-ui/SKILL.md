@@ -213,6 +213,8 @@ Keep field values plain. Slack rewrites `&`, `<`, and `>` and wraps URLs, and th
 
 Before you tell the user that the UI is live, probe once with a harmless payload. Use `{"action":"ping"}`, the action every trigger prompt above ignores. For a channel, confirm the wake arrived in the session. For a Dot, the user confirms the Dot ran in ChatGPT.
 
+Load bundled [`control-ui`](../control-ui/SKILL.md) per the harness **verification harness** row. Open the page and drive its harmless ping through the actual button, asserting the visible result and trigger delivery as far as this session can observe. Use any project verification skill for app-specific steps. An HTTP probe alone does not verify the page. Load [`deslop`](../deslop/SKILL.md) before any code commit or final handoff, and repeat affected checks after cleanup. These checks do not authorize sending additional Slack messages or bot actions.
+
 If a POST can fail, append the same JSON to a local log. Drain that log on the next wake. Do not poll as the primary path. Do not send media bytes on the trigger.
 
 ## Put the page on the tailnet

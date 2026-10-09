@@ -56,7 +56,7 @@ In context, that's enough. [`/tdd`](../../skills/tdd/SKILL.md) writes the smalle
 
 ## Clean before you commit
 
-The [Opening a PR playbook](../../skills/poteto-mode/playbooks/opening-a-pr.md) runs a deslop pass on the diff before each commit and applies [`/unslop`](../../skills/unslop/SKILL.md) to the PR description and commit bodies. `/deslop` was a Cursor plugin skill and is not bundled here, so the pass is described in plain words in the [`pstack-harness`](../../skills/pstack-harness/SKILL.md) **deslop** row: remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits.
+The [Opening a PR playbook](../../skills/poteto-mode/playbooks/opening-a-pr.md) runs bundled [`/deslop`](../../skills/deslop/SKILL.md) on the diff before each commit and applies [`/unslop`](../../skills/unslop/SKILL.md) to the PR description and commit bodies. The [`pstack-harness`](../../skills/pstack-harness/SKILL.md) **deslop** row loads it as `/pstack:deslop` on Claude Code or `$deslop` on Codex. It removes unnecessary comments, redundant guards, type escape hatches, and needless abstractions while preserving behavior and local style.
 
 For prose, `/unslop` takes a target and any extra rules you have:
 

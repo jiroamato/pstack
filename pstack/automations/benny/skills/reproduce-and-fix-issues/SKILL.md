@@ -127,6 +127,8 @@ If no operations channel is configured, keep detailed status in the automation r
 
 Read `references/control-adapter.md` and the completed map at `control.feature_map_path`, then invoke the skill named by `control.skill_name`.
 
+For web, IDE, or Electron, load bundled pstack `control-ui` via the `pstack-harness` **skill** row before driving the app. The configured adapter supplies the app-specific launch steps, selectors, and feature map; it is not a separate generic `control` skill. Other UI platforms need their configured platform driver.
+
 Find the feature-map section that matches the reported user path. Read it before driving the app. If no section covers the feature, mark the run blocked instead of inventing a path or selector.
 
 Require all seven capabilities:
@@ -286,6 +288,7 @@ Run focused tests, then smoke the blast radius around the changed behavior. Cove
 Only after before-and-after proof:
 
 - Review the final diff for unrelated changes and secrets.
+- Load bundled pstack `deslop` per the `pstack-harness` **deslop** row before any fix commit. If cleanup changes code, rerun affected tests and the mapped UI repro through the configured adapter, with `control-ui` for web/IDE/Electron, before opening the pull request.
 - Run the repository's required checks.
 - Create small ordered commits when the repository workflow allows it.
 - Open a draft pull request. Never merge or deploy from this workflow.

@@ -110,7 +110,7 @@ to keep [`/poteto-mode`](./skills/poteto-mode/SKILL.md) on across turns, follow 
 
 ## skills
 
-[`/poteto-mode`](./skills/poteto-mode/SKILL.md) runs most of these for you when a step needs them (`how`, `why`, `architect`, `arena`, `swarm`, `interrogate`, `unslop`, `no-comments`, `technical-writing`, `tdd`, and the principles). the table below is for when you want one directly:
+[`/poteto-mode`](./skills/poteto-mode/SKILL.md) runs most of these for you when a step needs them (`how`, `why`, `architect`, `arena`, `swarm`, `interrogate`, `deslop`, `control-cli`, `control-ui`, `unslop`, `no-comments`, `technical-writing`, `tdd`, and the principles). the table below is for when you want one directly:
 
 ```
 /how do we cancel runs? do we have an n+1 when we look up every run to cancel?
@@ -145,6 +145,9 @@ to keep [`/poteto-mode`](./skills/poteto-mode/SKILL.md) on across turns, follow 
 | [`/tdd`](./skills/tdd/SKILL.md) | you're fixing a bug and there's a cheap local test path. write the failing test first, then the fix. |
 | [`/benchmark-checklist`](./skills/benchmark-checklist/SKILL.md) | you ran a benchmark or measured a speedup or regression. vets the number (limiter, tuning, errors, repeat runs, end-to-end relevance) before you report or act on it. |
 | [`/no-comments`](./skills/no-comments/SKILL.md) | strip comments before review; spawns Comment Sicko, fixes accepted findings, offers encodings for claimed constraints. |
+| [`/deslop`](./skills/deslop/SKILL.md) | clean AI-generated code slop out of the branch and working diff before commit. preserves behavior and the surrounding code style. |
+| [`/control-cli`](./skills/control-cli/SKILL.md) | drive and profile a real CLI or TUI, verify prompts and keyboard flows, and capture terminal evidence with an available local driver. |
+| [`/control-ui`](./skills/control-ui/SKILL.md) | drive a web, IDE, or Electron UI, assert the result, and capture screenshots, snapshots, or profiles with an available browser driver. |
 | [`/typescript-best-practices`](./skills/typescript-best-practices/SKILL.md) | you're reading or editing typescript. grounds the type-system-discipline principle in syntax. |
 | [`/figure-it-out`](./skills/figure-it-out/SKILL.md) | no bundled playbook fits. designs a rigorous, auditable playbook for the task. |
 | [`/show-me-your-work`](./skills/show-me-your-work/SKILL.md) | you want a reviewable decision trail. logs decisions to a tsv you can commit. |
@@ -249,12 +252,16 @@ twenty-four short skills, one principle each. `poteto-mode` indexes them inline 
 
 </details>
 
-## not shipped here
+## bundled from cursor-team-kit
+
+[`/deslop`](./skills/deslop/SKILL.md), [`/control-cli`](./skills/control-cli/SKILL.md), and [`/control-ui`](./skills/control-ui/SKILL.md) are adapted from [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) and included in this plugin. no separate team-kit installation is needed. on claude code, invoke `/pstack:deslop`, `/pstack:control-cli`, or `/pstack:control-ui`; on codex, use `$deslop`, `$control-cli`, or `$control-ui`.
+
+`poteto-mode` and the relevant standalone skills explicitly load them: `deslop` for kept code, `control-ui` for web/IDE/Electron, and `control-cli` for CLI/TUI. there is no separate `control` skill. a project's `verify-<app>` skill supplies app-specific commands, selectors, and feature coverage alongside the bundled driver. the drivers use terminal and browser tools already available in the session; installing pstack does not install those tools.
+
+## harness differences
 
 a few things upstream `poteto-mode` leaned on were cursor-only. the [`pstack-harness`](./skills/pstack-harness/SKILL.md) skill says what the port does instead:
 
-- `/deslop` from `cursor-team-kit` becomes a described pass over the diff before each commit (the **deslop** row), followed by `/no-comments`.
-- `control-cli` and `control-ui` become your project's `verify-<app>` skill from `/create-verification-skill`, plus the browser and cli tools in your session (the **verification harness** row).
 - `/create-skill` becomes `skill-creator`, which both harnesses ship (the **skill-creator** row).
 - `/loop` is a claude code built-in. codex gets a polling loop or a monitor agent (the **loop** row).
 - `/make-bot-ui` lost its cursor grok bot webhook. it now wakes a claude code session over a channel, claude code with the reply on telegram, or a chatgpt dot through slack (the **channels** row).
@@ -282,4 +289,4 @@ to set it up, point your agent at [`FOR_AGENTS.md`](./automations/benny/FOR_AGEN
 
 ## license
 
-MIT. the skills are copyright Lauren Tan (poteto), from [cursor/plugins](https://github.com/cursor/plugins). the port keeps that license and notice.
+MIT. the pstack skills are copyright Lauren Tan (poteto), from [cursor/plugins](https://github.com/cursor/plugins). the three team-kit skills are copyright Cursor. the port keeps both licenses; see [NOTICE](./NOTICE) and [LICENSE-cursor-team-kit](./LICENSE-cursor-team-kit).
