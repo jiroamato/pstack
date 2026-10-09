@@ -6,6 +6,23 @@ The plugin lives in [`pstack/`](./pstack/). Its [README](./pstack/README.md) is 
 
 ## Install
 
+Two ways. As a plugin, which each tool updates for you and namespaces on Claude Code (`/pstack:poteto-mode`). Or copied into a skills directory with npx, which puts the files in your project or home directory where you can read and edit them, with bare names (`/poteto-mode`).
+
+### With npx
+
+```bash
+npx @jiroamato/pstack
+```
+
+It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills and the two agents there. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
+
+| agent | project | global |
+|---|---|---|
+| Claude Code | `.claude/skills/`, `.claude/agents/` | `~/.claude/skills/`, `~/.claude/agents/` |
+| Codex | `.agents/skills/`, `.codex/agents/` | `~/.agents/skills/`, `~/.codex/agents/` |
+
+### As a plugin
+
 Claude Code:
 
 ```bash
@@ -20,7 +37,7 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack
 ```
 
-Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$poteto-mode`.
+Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$poteto-mode`. Drop the `pstack:` prefix after an npx install.
 
 Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name` in the composer. In `codex exec` scripts that mention is not resolved, so pass the skill's `SKILL.md` path in the prompt instead. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
 
@@ -43,6 +60,10 @@ Upstream version at the time of the port: 0.15.15.
 .
 ├── .claude-plugin/marketplace.json   Claude Code marketplace entry -> ./pstack
 ├── .agents/plugins/marketplace.json  Codex marketplace entry -> ./pstack
+├── package.json                      the npm package, @jiroamato/pstack
+├── bin/pstack.js                     the npx installer
+├── lib/                              its install logic and menu
+├── test/                             its tests, `npm test`
 └── pstack/                           the plugin
     ├── .claude-plugin/plugin.json
     ├── .codex-plugin/plugin.json

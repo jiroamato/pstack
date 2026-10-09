@@ -16,9 +16,17 @@ fork it. improve it. make it yours. PRs are welcome!
 
 ## install
 
-pstack installs as a plugin on claude code and on codex. same skills, same playbooks, same principles. pick your harness.
+pstack installs as a plugin on claude code and on codex, or copies into a skills directory with npx. same skills, same playbooks, same principles.
 
-claude code, from a shell:
+the quick way, from a shell:
+
+```bash
+npx @jiroamato/pstack
+```
+
+it asks which agent and whether to install into this project or your home directory, then copies the skills and agents there. re-run it to update, `npx @jiroamato/pstack uninstall` to remove. skills keep their bare names, so type `/poteto-mode` on claude code.
+
+or as a plugin, which the tool updates for you. claude code, from a shell:
 
 ```bash
 claude plugin marketplace add jiroamato/pstack
@@ -32,7 +40,7 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack
 ```
 
-start a new session afterwards. on claude code the skills are namespaced, so type `/pstack:poteto-mode`. on codex type `$poteto-mode`. this readme writes `/poteto-mode` for both.
+start a new session afterwards. on claude code the plugin's skills are namespaced, so type `/pstack:poteto-mode` (plain `/poteto-mode` after an npx install). on codex type `$poteto-mode`. this readme writes `/poteto-mode` for both.
 
 ## get started
 

@@ -42,7 +42,7 @@ Installing changes nothing until the user invokes a skill. Only `/setup-pstack` 
 
 If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on Auto or a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/poteto-mode` for work that needs rigor.
 
-pstack was built for Cursor and ported to Claude Code and Codex. Its skills use the Agent Skills format. The [`pstack-harness`](../pstack-harness/SKILL.md) skill maps every Cursor primitive (subagents with per-role models, Custom Modes, `/loop`) onto the harness in use. On Claude Code the skills are namespaced, so `/poteto-mode` is typed as `/pstack:poteto-mode`. On Codex it is `$poteto-mode`.
+pstack was built for Cursor and ported to Claude Code and Codex. Its skills use the Agent Skills format. The [`pstack-harness`](../pstack-harness/SKILL.md) skill maps every Cursor primitive (subagents with per-role models, Custom Modes, `/loop`) onto the harness in use. Installed as a plugin on Claude Code the skills are namespaced, so `/poteto-mode` is typed as `/pstack:poteto-mode`. Installed with `npx @jiroamato/pstack` it is plain `/poteto-mode`. On Codex it is `$poteto-mode` either way.
 
 ## Start a task with `/poteto-mode`
 
@@ -51,7 +51,7 @@ pstack was built for Cursor and ported to Claude Code and Codex. Its skills use 
 Whether `/poteto-mode` stays on depends on how the user starts it:
 
 - Typing `/poteto-mode` attaches the skill to one message. Its content stays in context, but a fresh task may not re-match a playbook.
-- To keep it on, follow the harness **keep the mode on** row. On Claude Code, start the session as `pstack:poteto-agent` or add one line to `CLAUDE.md`. On Codex, add one line to `AGENTS.md`.
+- To keep it on, follow the harness **keep the mode on** row. On Claude Code, start the session as `pstack:poteto-agent` (`poteto-agent` in an npx install) or add one line to `CLAUDE.md`. On Codex, add one line to `AGENTS.md`.
 - Otherwise, start each new task with `/poteto-mode`.
 
 Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already uses `poteto-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `subagent_type: "poteto-agent"` (harness **poteto-agent** row).

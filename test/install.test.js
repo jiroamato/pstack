@@ -1,0 +1,132 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { install, uninstall, listSkills, findConflicts, VERSION } from "../lib/install.js";
+import { resolveTarget } from "../lib/targets.js";
+
+const BIN = fileURLToPath(new URL("../bin/pstack.js", import.meta.url));
+
+function sandbox() {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pstack-"));
+	const cwd = path.join(dir, "project");
+	const home = path.join(dir, "home");
+	fs.mkdirSync(cwd);
+	fs.mkdirSync(home);
+	return { cwd, home };
+}
+
+test("installs skills and agents for Claude Code in a project", () => {
+	const { cwd, home } = sandbox();
+	const result = install({ agent: "claude", scope: "project", cwd, home });
+
+	assert.equal(result.skills.length, listSkills().length);
+	assert.ok(result.skills.includes("poteto-mode"));
+	assert.ok(fs.existsSync(path.join(cwd, ".claude", "skills", "poteto-mode", "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(cwd, ".claude", "skills", "poteto-mode", "playbooks", "feature.md")));
+	assert.deepEqual(result.agents, ["comment-sicko", "poteto-agent"]);
+
+	const agent = fs.readFileSync(path.join(cwd, ".claude", "agents", "poteto-agent.md"), "utf8");
+	assert.ok(!agent.includes("CLAUDE_PLUGIN_ROOT"));
+	assert.ok(agent.includes("./.claude/skills/poteto-mode/SKILL.md"));
+
+	const manifest = JSON.parse(fs.readFileSync(path.join(cwd, ".claude", "pstack.json"), "utf8"));
+	assert.equal(manifest.version, VERSION);
+	assert.equal(manifest.agent, "claude");
+	assert.equal(manifest.scope, "project");
+	assert.ok(!fs.existsSync(path.join(home, ".claude")));
+});
+
+test("installs skills and agents for Codex globally", () => {
+	const { cwd, home } = sandbox();
+	install({ agent: "codex", scope: "global", cwd, home });
+
+	assert.ok(fs.existsSync(path.join(home, ".agents", "skills", "tdd", "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(home, ".agents", "skills", "tdd", "agents", "openai.yaml")));
+	const agent = fs.readFileSync(path.join(home, ".codex", "agents", "poteto-agent.toml"), "utf8");
+	assert.ok(agent.startsWith("# Installed by npx @jiroamato/pstack"));
+	assert.ok(agent.includes("poteto-mode path: ~/.agents/skills/poteto-mode/SKILL.md"));
+	assert.ok(agent.includes('# model = "<setup-pstack fills this in>"'));
+	assert.ok(fs.existsSync(path.join(home, ".codex", "agents", "comment-sicko.toml")));
+	assert.ok(!fs.existsSync(path.join(cwd, ".agents")));
+});
+
+test("re-running upgrades in place and drops skills the package no longer ships", () => {
+	const { cwd, home } = sandbox();
+	install({ agent: "claude", scope: "project", cwd, home });
+	const target = resolveTarget({ agent: "claude", scope: "project", cwd, home });
+	const manifest = target.manifest;
+
+	const stale = path.join(target.skillsRoot, "retired-skill");
+	fs.mkdirSync(stale);
+	fs.writeFileSync(path.join(stale, "SKILL.md"), "old");
+	const recorded = JSON.parse(fs.readFileSync(manifest, "utf8"));
+	recorded.skills.push("retired-skill");
+	fs.writeFileSync(manifest, JSON.stringify(recorded));
+	fs.writeFileSync(path.join(target.skillsRoot, "tdd", "SKILL.md"), "edited locally");
+
+	const result = install({ agent: "claude", scope: "project", cwd, home });
+	assert.equal(result.upgraded, true);
+	assert.ok(!fs.existsSync(stale));
+	assert.notEqual(fs.readFileSync(path.join(target.skillsRoot, "tdd", "SKILL.md"), "utf8"), "edited locally");
+});
+
+test("refuses to overwrite a same-named skill it did not install unless forced", () => {
+	const { cwd, home } = sandbox();
+	const own = path.join(cwd, ".claude", "skills", "tdd");
+	fs.mkdirSync(own, { recursive: true });
+	fs.writeFileSync(path.join(own, "SKILL.md"), "mine");
+
+	assert.deepEqual(findConflicts(resolveTarget({ agent: "claude", scope: "project", cwd, home })), ["tdd"]);
+	assert.throws(() => install({ agent: "claude", scope: "project", cwd, home }), /not installed by pstack: tdd/);
+	assert.equal(fs.readFileSync(path.join(own, "SKILL.md"), "utf8"), "mine");
+
+	install({ agent: "claude", scope: "project", cwd, home, force: true });
+	assert.notEqual(fs.readFileSync(path.join(own, "SKILL.md"), "utf8"), "mine");
+});
+
+test("uninstall removes exactly what the manifest lists and leaves the user's files", () => {
+	const { cwd, home } = sandbox();
+	const mine = path.join(cwd, ".claude", "skills", "my-skill");
+	fs.mkdirSync(mine, { recursive: true });
+	fs.writeFileSync(path.join(mine, "SKILL.md"), "mine");
+	fs.mkdirSync(path.join(cwd, ".claude", "agents"), { recursive: true });
+	fs.writeFileSync(path.join(cwd, ".claude", "agents", "my-agent.md"), "mine");
+
+	install({ agent: "claude", scope: "project", cwd, home });
+	const removed = uninstall({ agent: "claude", scope: "project", cwd, home });
+	assert.equal(removed.skills.length, listSkills().length);
+	assert.ok(!fs.existsSync(path.join(cwd, ".claude", "skills", "poteto-mode")));
+	assert.ok(!fs.existsSync(path.join(cwd, ".claude", "agents", "poteto-agent.md")));
+	assert.ok(!fs.existsSync(path.join(cwd, ".claude", "pstack.json")));
+	assert.ok(fs.existsSync(path.join(mine, "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(cwd, ".claude", "agents", "my-agent.md")));
+	assert.equal(uninstall({ agent: "claude", scope: "project", cwd, home }), null);
+});
+
+test("the CLI runs non-interactively with flags", () => {
+	const { cwd, home } = sandbox();
+	const env = { ...process.env, HOME: home, USERPROFILE: home };
+	const out = execFileSync(process.execPath, [BIN, "--agent", "codex", "--scope", "project"], { cwd, env, encoding: "utf8" });
+	assert.match(out, /Installed pstack .* for Codex/);
+	assert.ok(fs.existsSync(path.join(cwd, ".agents", "skills", "poteto-mode", "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(cwd, ".codex", "agents", "poteto-agent.toml")));
+
+	const again = execFileSync(process.execPath, [BIN, "--agent", "codex", "--scope", "project"], { cwd, env, encoding: "utf8" });
+	assert.match(again, /Updated pstack/);
+
+	const gone = execFileSync(process.execPath, [BIN, "uninstall", "--agent", "codex", "--scope", "project"], { cwd, env, encoding: "utf8" });
+	assert.match(gone, /Removed \d+ skills and 2 agents/);
+	assert.ok(!fs.existsSync(path.join(cwd, ".agents", "skills", "poteto-mode")));
+});
+
+test("the CLI fails fast without flags when stdin is not a terminal", () => {
+	const { cwd, home } = sandbox();
+	assert.throws(
+		() => execFileSync(process.execPath, [BIN], { cwd, env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: "utf8", stdio: "pipe" }),
+		/pass --agent and --scope/,
+	);
+});

@@ -4,9 +4,17 @@ In this page you install the plugin, pick which models pstack uses, and run your
 
 ## Install the plugin
 
-pstack installs as a plugin on Claude Code and on Codex. Pick your harness.
+pstack installs as a plugin on Claude Code and on Codex, or copies into a skills directory with npx. Pick one.
 
-Claude Code, from a shell:
+The quick way, from a shell:
+
+```bash
+npx @jiroamato/pstack
+```
+
+It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills and the two agents there. Re-run it to update, `npx @jiroamato/pstack uninstall` to remove. Installed this way the skills keep their bare names, so on Claude Code you type `/poteto-mode`.
+
+Or as a plugin, which the tool updates for you. Claude Code, from a shell:
 
 ```bash
 claude plugin marketplace add jiroamato/pstack
@@ -20,7 +28,7 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack
 ```
 
-Start a new session afterwards. On Claude Code the skills are namespaced, so type `/pstack:poteto-mode`. On Codex type `$poteto-mode`. The rest of this guide writes `/poteto-mode` for both.
+Start a new session afterwards. On Claude Code the plugin's skills are namespaced, so type `/pstack:poteto-mode`. On Codex type `$poteto-mode`. The rest of this guide writes `/poteto-mode` for both.
 
 ## Pick your models
 

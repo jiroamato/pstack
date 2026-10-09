@@ -92,14 +92,14 @@ interrogate reviewers: gpt-6-astra@xhigh, gpt-6-luna@xhigh
 
 ### 6. Install the Codex agents (Codex only)
 
-Codex plugins cannot ship agent definitions, so install pstack's two agents by hand:
+Codex plugins cannot ship agent definitions, so install pstack's two agents by hand. Which steps apply depends on the install (harness **Detect the install**):
 
-1. Copy `../../codex/agents/poteto-agent.toml` and `../../codex/agents/comment-sicko.toml` (relative to this file) to `~/.codex/agents/`. Create the directory when it is missing. Overwrite an existing copy of either file.
-2. In each copy, uncomment `model` and `model_reasoning_effort` and fill them from the `hardest tasks` line for `poteto-agent` and the `judgment and prose` line for `comment-sicko`. For `inherit-parent` or `auto`, delete both lines instead.
-3. In `poteto-agent.toml`, replace `<setup-pstack fills this in>` on the `poteto-mode path:` line with the absolute path of `../poteto-mode/SKILL.md` relative to this file.
-4. Say that the agents load in new Codex sessions.
+1. **Plugin install** (`../../codex/agents/` exists relative to this file). Copy `../../codex/agents/poteto-agent.toml` and `../../codex/agents/comment-sicko.toml` to `~/.codex/agents/`. Create the directory when it is missing. Overwrite an existing copy of either file. Then replace `<setup-pstack fills this in>` on the `poteto-mode path:` line of `poteto-agent.toml` with the absolute path of `../poteto-mode/SKILL.md` relative to this file.
+   **Copied install** (`npx @jiroamato/pstack`, no `../../codex/agents/`). The installer already placed both files in `.codex/agents/` (project) or `~/.codex/agents/` (global), next to the skills directory holding this file, with the path filled in. Edit them in place.
+2. In each file, uncomment `model` and `model_reasoning_effort` and fill them from the `hardest tasks` line for `poteto-agent` and the `judgment and prose` line for `comment-sicko`. For `inherit-parent` or `auto`, delete both lines instead.
+3. Say that the agents load in new Codex sessions.
 
-On Claude Code, skip this step. The plugin ships `agents/poteto-agent.md` and `agents/comment-sicko.md`, available as `pstack:poteto-agent` and `pstack:comment-sicko`.
+On Claude Code, skip this step. The plugin ships `agents/poteto-agent.md` and `agents/comment-sicko.md`, available as `pstack:poteto-agent` and `pstack:comment-sicko`; a copied install puts the same two files in `.claude/agents/` or `~/.claude/agents/`, available as `poteto-agent` and `comment-sicko`.
 
 ### 7. Confirm
 

@@ -1,0 +1,39 @@
+{
+	"name": "@jiroamato/pstack",
+	"version": "0.15.15",
+	"description": "poteto's pstack for Claude Code and Codex. npx installer: copies the skills and agents into your project or your home directory.",
+	"keywords": [
+		"pstack",
+		"poteto-mode",
+		"claude-code",
+		"codex",
+		"skills",
+		"agents"
+	],
+	"homepage": "https://github.com/jiroamato/pstack",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/jiroamato/pstack.git"
+	},
+	"license": "MIT",
+	"author": "jiroamato",
+	"type": "module",
+	"bin": {
+		"pstack": "bin/pstack.js"
+	},
+	"files": [
+		"bin",
+		"lib",
+		"pstack",
+		"!pstack/assets",
+		"!pstack/docs/guide/images",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"test": "node --test \"test/**/*.test.js\""
+	}
+}

@@ -14,6 +14,15 @@ pstack was written for Cursor. This file maps every Cursor primitive the skills 
 
 When neither matches, say so and apply the closest row by hand.
 
+## Detect the install
+
+pstack installs two ways, and the way decides how its names are spelled.
+
+- **Plugin** (`claude plugin install` or `codex plugin add`). This file lives under the plugin cache (`~/.claude/plugins/` or `~/.codex/plugins/`). On Claude Code every pstack skill and agent is namespaced: `/pstack:poteto-mode`, `subagent_type: "pstack:poteto-agent"`, `claude --agent pstack:poteto-agent`.
+- **Copied** (`npx @jiroamato/pstack`). This file lives in a skills directory from the **project skills** or **user skills** row, and the agents sit in the matching `agents/` directory next to it. Names are bare on both harnesses: `/poteto-mode`, `subagent_type: "poteto-agent"`, `claude --agent poteto-agent`. On Codex the agents are already installed; `setup-pstack` only fills in their model lines.
+
+Wherever a row below writes `pstack:name`, drop the `pstack:` prefix in a copied install. `../name/SKILL.md` relative to this file works in both.
+
 ## Rows
 
 | Row | pstack text says | Claude Code | Codex |
@@ -43,7 +52,7 @@ When neither matches, say so and apply the closest row by hand.
 | **transcripts** | `agent-transcripts/`, `~/.cursor/projects/<slug>/` | `~/.claude/projects/<slug>/<session-id>.jsonl`. `<slug>` is the absolute workspace path with every `/`, `\`, and `:` turned into `-`, so `/Users/you/proj` becomes `-Users-you-proj` and `C:\Users\you\proj` becomes `C--Users-you-proj`. Subagent transcripts sit under `<slug>/<session-id>/subagents/`. Read only the slug for the active workspace | `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<id>.jsonl`. The first line is `session_meta` and carries `cwd`. Keep only files whose `cwd` is the active workspace |
 | **verification harness** | `control-ui`, `control-cli` | Load bundled `/pstack:control-ui` for web, IDE, or Electron, or `/pstack:control-cli` for CLI/TUI, per the **skill** row. Use the project's `verify-<app>` skill when present for app-specific launch commands, selectors, and feature coverage | Load bundled `$control-ui` for web, IDE, or Electron, or `$control-cli` for CLI/TUI, per the **skill** row. Use the project's `verify-<app>` skill when present for app-specific launch commands, selectors, and feature coverage |
 | **deslop** | `/deslop` | Before each commit, load bundled `/pstack:deslop` per the **skill** row, then run `/pstack:no-comments` | Before each commit, load bundled `$deslop` per the **skill** row, then run `$no-comments` |
-| **plugin root** | `~/.cursor/plugins/` | `${CLAUDE_PLUGIN_ROOT}` in skill text, `~/.claude/plugins/` on disk | `~/.codex/plugins/cache/<marketplace>/pstack/<version>/` |
+| **plugin root** | `~/.cursor/plugins/` | `${CLAUDE_PLUGIN_ROOT}` in skill text, `~/.claude/plugins/` on disk. In a copied install, the skills directory that holds this file | `~/.codex/plugins/cache/<marketplace>/pstack/<version>/`. In a copied install, the skills directory that holds this file |
 | **review bots** | "Bugbot" | Any automated reviewer on the PR. Claude Code review, Copilot review, Bugbot. Same skeptical posture | Same, including Codex code review |
 | **worktree dir** | `.cursor/worktrees/` | `.claude/worktrees/<name>` for `isolation: "worktree"` agents | `~/.codex/worktrees/` for app worktrees |
 
