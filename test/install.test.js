@@ -88,6 +88,19 @@ test("refuses to overwrite a same-named skill it did not install unless forced",
 	assert.notEqual(fs.readFileSync(path.join(own, "SKILL.md"), "utf8"), "mine");
 });
 
+test("explains a file sitting where the skills directory should be, before touching anything", () => {
+	const { cwd, home } = sandbox();
+	fs.mkdirSync(path.join(cwd, ".claude"));
+	fs.writeFileSync(path.join(cwd, ".claude", "skills"), "../.agents/skills");
+
+	assert.throws(
+		() => install({ agent: "claude", scope: "project", cwd, home }),
+		/\.claude[\\/]skills exists but is not a directory\. It is a file containing "\.\.\/\.agents\/skills"\./,
+	);
+	assert.ok(!fs.existsSync(path.join(cwd, ".claude", "agents")));
+	assert.ok(!fs.existsSync(path.join(cwd, ".claude", "pstack.json")));
+});
+
 test("uninstall removes exactly what the manifest lists and leaves the user's files", () => {
 	const { cwd, home } = sandbox();
 	const mine = path.join(cwd, ".claude", "skills", "my-skill");
