@@ -22,7 +22,7 @@ The default role-to-model mapping is the file shape shown in step 5. If `~/.psta
 
 ### 3. Budget, map, and confirm
 
-**(a) Ask for a budget.** Prefer the harness **ask** tool over free text. Offer these four options with these exact labels, and name the current budget when the file records one. With no file, say that `large` matches the skill defaults.
+**(a) Ask for a budget.** Prefer the harness **ask** tool over free text. Offer these four options with these exact labels, and name the current budget when the file records one. With no file, say that `medium` matches the skill defaults.
 
 - `unlimited — max reasoning`
 - `large — xhigh reasoning`
@@ -31,7 +31,7 @@ The default role-to-model mapping is the file shape shown in step 5. If `~/.psta
 
 **(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by model, list, or alias (`inherit-parent`, `auto`).
 
-- **Codex.** A role value is `<model>@<effort>`. `unlimited`, `large`, `medium`, and `small` set the effort of every real value, panel entries included, to `max`, `xhigh`, `high`, or `medium`. Every current Codex model accepts those four levels. `inherit-parent` and `auto` do not change. So `unlimited` turns `gpt-6-astra@xhigh` into `gpt-6-astra@max`, and `small` turns `gpt-6-luna@xhigh` into `gpt-6-luna@medium`.
+- **Codex.** A role value is `<model>@<effort>`. `unlimited`, `large`, `medium`, and `small` set the effort of every real value, panel entries included, to `max`, `xhigh`, `high`, or `medium`. Every current Codex model accepts those four levels. `inherit-parent` and `auto` do not change. So `unlimited` turns `gpt-6-astra@high` into `gpt-6-astra@max`, and `small` turns `gpt-6.1-sol@high` into `gpt-6.1-sol@medium`.
 - **Claude Code.** Effort is session-wide, not per spawn, so a role value is a bare model alias and the budget does not rewrite the roles. Instead, record the budget and tell the user the matching session setting: `/effort max`, `/effort xhigh`, `/effort high`, or `/effort medium` in an interactive session, or `"effortLevel"` in `~/.claude/settings.json` to make it stick. Do not write settings.json yourself.
 
 **(c) Show the roles and confirm.** Show every role with its model, marking any real model not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model) as the options. Prefer the harness **ask** tool over free text. For panel roles (arena runners, architect runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena selects one value from it whose model differs from the parent's when possible. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
@@ -47,47 +47,47 @@ Write `~/.pstack/models.md`. Create the directory when it is missing. Rewrite th
 ```
 # pstack model configuration. One line per role under each harness section. Delete a line to fall back to the skill default.
 # `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit `model`). Alias entries in a panel list still count toward its fan-out.
-# budget: large (xhigh)
+# budget: medium (high)
 
 ## claude-code
 # Values: opus, sonnet, haiku, fable, a full model id, or inherit-parent. Effort is session-wide on Claude Code (/effort).
-feature, refactoring: sonnet
-bug-fix: sonnet
-perf-issue: sonnet
-hillclimb: sonnet
-judgment and prose: opus
-hardest tasks: opus
-how explorer: sonnet
+feature, refactoring: opus
+bug-fix: opus
+perf-issue: opus
+hillclimb: opus
+judgment and prose: fable
+hardest tasks: fable
+how explorer: opus
 how explainer: opus
-why investigators: sonnet
+why investigators: opus
 why synthesizer: opus
-reflect tooling: sonnet
-reflect judgment, divergent, synthesizer: opus
+reflect tooling: opus
+reflect judgment, divergent, synthesizer: fable
 arena runners: opus, sonnet
-arena cross-judge pool: opus, sonnet
+arena cross-judge pool: opus, sonnet, fable
 swarm workers: sonnet
-architect runners: opus, sonnet
+architect runners: opus
 interrogate reviewers: opus, sonnet
 
 ## codex
 # Values: <model>@<effort> or inherit-parent. Effort is low, medium, high, xhigh, or max.
-feature, refactoring: gpt-6-luna@xhigh
-bug-fix: gpt-6-luna@xhigh
-perf-issue: gpt-6-luna@xhigh
-hillclimb: gpt-6-luna@xhigh
-judgment and prose: gpt-6-astra@xhigh
-hardest tasks: gpt-6-astra@xhigh
-how explorer: gpt-6-luna@xhigh
-how explainer: gpt-6-astra@xhigh
-why investigators: gpt-6-luna@xhigh
-why synthesizer: gpt-6-astra@xhigh
-reflect tooling: gpt-6-luna@xhigh
-reflect judgment, divergent, synthesizer: gpt-6-astra@xhigh
-arena runners: gpt-6-astra@xhigh, gpt-6-luna@xhigh
-arena cross-judge pool: gpt-6-astra@xhigh, gpt-6-luna@xhigh
-swarm workers: gpt-6-luna@xhigh
-architect runners: gpt-6-astra@xhigh, gpt-6-luna@xhigh
-interrogate reviewers: gpt-6-astra@xhigh, gpt-6-luna@xhigh
+feature, refactoring: gpt-6.1-sol@high
+bug-fix: gpt-6.1-sol@high
+perf-issue: gpt-6.1-sol@high
+hillclimb: gpt-6.1-sol@high
+judgment and prose: gpt-6-astra@high
+hardest tasks: gpt-6-astra@high
+how explorer: gpt-6.1-sol@high
+how explainer: gpt-6.1-sol@high
+why investigators: gpt-6.1-sol@high
+why synthesizer: gpt-6-astra@high
+reflect tooling: gpt-6.1-sol@high
+reflect judgment, divergent, synthesizer: gpt-6-astra@high
+arena runners: gpt-6-astra@high, gpt-6.1-sol@high
+arena cross-judge pool: gpt-6-astra@high, gpt-6.1-sol@high
+swarm workers: gpt-6.1-sol@high
+architect runners: gpt-6-astra@high, gpt-6.1-sol@high
+interrogate reviewers: gpt-6-astra@high, gpt-6.1-sol@high
 ```
 
 ### 6. Install the Codex agents (Codex only)

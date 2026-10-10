@@ -34,7 +34,7 @@ Each explorer gets the prompt in `references/explorer-prompt.md` with its angle 
 Spawn one subagent that explores and explains in one pass:
 
 - `subagent_type`: `general-purpose` (harness **default agent** row)
-- `model`: the `how explainer` line, default the judgment tier
+- `model`: the `how explainer` line, default the code tier
 - `readonly`: `true` (harness **read-only** row)
 
 Build its prompt from `references/explainer-prompt.md` without the explorer-findings section. Go to Step 4.
@@ -44,7 +44,7 @@ Build its prompt from `references/explainer-prompt.md` without the explorer-find
 Once all explorers have returned, spawn one subagent to synthesize their findings into one explanation:
 
 - `subagent_type`: `general-purpose` (harness **default agent** row)
-- `model`: the `how explainer` line, default the judgment tier
+- `model`: the `how explainer` line, default the code tier
 - `readonly`: `true` (harness **read-only** row)
 
 Build its prompt from `references/explainer-prompt.md` with every explorer's findings filled in.
