@@ -11,7 +11,7 @@ Two ways. As a plugin, which each tool updates for you and namespaces on Claude 
 ### With npx
 
 ```bash
-npx @jiroamato/pstack
+npx @jiroamato/pstack install
 ```
 
 It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills and the two agents there. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
