@@ -40,7 +40,7 @@ Run:
 
 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.pstack/models.md`, a small file every pstack skill reads. It has one section per harness.
 
-On Codex the defaults run at `xhigh` reasoning, the same as the `large` budget. `unlimited` lifts each model to `max`. `medium` and `small` lower the reasoning and spend fewer tokens. On Claude Code effort is a session setting, so the budget tells you which `/effort` level to set instead of rewriting the roles.
+On Codex the defaults run at `high` reasoning, the same as the `medium` budget. `unlimited` and `large` lift each model to `max` and `xhigh`. `small` lowers the reasoning and spends fewer tokens. On Claude Code effort is a session setting, so the budget tells you which `/effort` level to set instead of rewriting the roles.
 
 You only override what you care about. A role with no line in the file keeps the skill's default. To restore a default, delete that role's line. A rerun of `/setup-pstack` keeps any role whose model differs from the default. When a default changes, a file written before the change still pins the old default, so delete those role lines, or delete the file, then run `/setup-pstack` again.
 
