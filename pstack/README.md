@@ -149,6 +149,7 @@ to keep [`/poteto-mode`](./skills/poteto-mode/SKILL.md) on across turns, follow 
 | [`/setup-pstack`](./skills/setup-pstack/SKILL.md) | you want to pick which models pstack uses per role. detects your models and writes `~/.pstack/models.md`. on codex it also installs the two pstack agents. |
 | [`/reflect`](./skills/reflect/SKILL.md) | a long task landed and you want the recipe captured as a skill edit. |
 | [`/correct`](./skills/correct/SKILL.md) | you keep correcting agents for the same mistakes. mines history for mistake classes, fixes each at the highest level that works (architecture, then types, lint, and ci, then tests, with docs last), and keeps a table pairing each rule with what enforces it. |
+| [`/kiss`](./skills/kiss/SKILL.md) | you want to know how agent-friendly a repo is. assesses it against the principles behind dune (one writer per value, discovery over registries, forbidden imports fail mechanically), writes `.kiss/assessment.md` with what to improve, in what order, and what to leave alone, then lands the findings one pr at a time through `correct` and the refactoring playbook. |
 | [`/teach`](./skills/teach/SKILL.md) | you want to actually understand a change or subsystem, not just have it summarized. runs how + why and weaves one plain explanation, built up diagram by diagram. |
 | [`/tdd`](./skills/tdd/SKILL.md) | you're fixing a bug and there's a cheap local test path. write the failing test first, then the fix. |
 | [`/benchmark-checklist`](./skills/benchmark-checklist/SKILL.md) | you ran a benchmark or measured a speedup or regression. vets the number (limiter, tuning, errors, repeat runs, end-to-end relevance) before you report or act on it. |
@@ -265,6 +266,12 @@ twenty-four short skills, one principle each. `poteto-mode` indexes them inline 
 [`/deslop`](./skills/deslop/SKILL.md), [`/control-cli`](./skills/control-cli/SKILL.md), and [`/control-ui`](./skills/control-ui/SKILL.md) are adapted from [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) and included in this plugin. no separate team-kit installation is needed. on claude code, invoke `/pstack:deslop`, `/pstack:control-cli`, or `/pstack:control-ui`; on codex, use `$deslop`, `$control-cli`, or `$control-ui`.
 
 `poteto-mode` and the relevant standalone skills explicitly load them: `deslop` for kept code, `control-ui` for web/IDE/Electron, and `control-cli` for CLI/TUI. there is no separate `control` skill. a project's `verify-<app>` skill supplies app-specific commands, selectors, and feature coverage alongside the bundled driver. the drivers use terminal and browser tools already available in the session; installing pstack does not install those tools.
+
+## kiss
+
+[`/kiss`](./skills/kiss/SKILL.md) is the port's own addition, not from upstream. it is an assessment skill built on the principles behind dune, the framework lauren tan built so agents could ship thousands of prs a month to grok bot: a correct open-file edit should preserve the whole app's invariants. `assess` reads a repo and writes `.kiss/assessment.md`: the repo's shape as a noun table, what is already right, what to improve in the order it will be landed, and what to leave alone and why. `apply` lands the findings one pr at a time, gate first.
+
+kiss adds no machinery of its own. it links the pstack skills as siblings: `how` and `why` while assessing, `correct` for a repeated mistake class, the refactoring and opening a pr playbooks for each change, `create-verification-skill` for a repo with no scripted way to prove itself. its ladder is numbered the way `correct` numbers its levels, so a finding and a fix name the same number. on claude code, invoke `/pstack:kiss`; on codex, `$kiss`.
 
 ## harness differences
 
