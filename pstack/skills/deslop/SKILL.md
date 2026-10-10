@@ -1,7 +1,7 @@
 ---
 name: deslop
 description: Remove AI-generated code slop from a branch or working diff before committing. Use for /deslop, code cleanup, unnecessary comments, redundant guards, type escape hatches, or patterns that do not fit the surrounding code.
-disable-model-invocation: true
+disable-model-invocation: false
 ---
 
 # Remove AI code slop
