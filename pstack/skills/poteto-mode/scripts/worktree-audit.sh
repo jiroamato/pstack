@@ -61,14 +61,21 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Transcript dirs. Claude Code: ~/.claude/projects/<slug>/ where <slug> is the repo path with
-# every '/', '\', and ':' turned into '-'. Codex: ~/.codex/sessions/ (all workspaces; the path
-# match below filters). Either may be absent.
-slug=$(printf '%s' "$main_wt" | sed 's#[/\\:]#-#g')
-transcripts=""
-for cand in "$HOME/.claude/projects/$slug" "$HOME/.codex/sessions"; do
-	[ -d "$cand" ] && transcripts="$transcripts $cand"
-done
+# Transcript dirs. Claude Code: ~/.claude/projects/<slug>/, one per workspace, where <slug> is
+# the workspace path with every character other than a letter or digit turned into '-'. A
+# session run inside a worktree lives under that worktree's slug, not the main checkout's.
+# Codex: ~/.codex/sessions/ (all workspaces; the path match below filters). Any may be absent.
+slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
+transcript_dirs() {
+	for cand in "$HOME/.claude/projects/$(slug "$main_wt")" "$HOME/.claude/projects/$(slug "$1")" \
+		"$HOME/.codex/sessions"; do
+		[ -d "$cand" ] && printf '%s\n' "$cand"
+	done | sort -u
+}
+# BSD (macOS) and GNU (Linux, Git Bash) spell these differently. Try GNU stat first: GNU
+# reads -f as "filesystem status" and prints before failing.
+mtime() { stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null; }
+day() { date -r "$1" '+%Y-%m-%d' 2>/dev/null || date -d "@$1" '+%Y-%m-%d' 2>/dev/null; }
 now=$(date +%s)
 
 echo "# base: $base"
@@ -106,14 +113,20 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	[ -z "$pr" ] && pr="-"
 
 	# Most recent chat whose transcript operated in this worktree. Match path
-	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
+	# followed by "/" or a quote so glint-482 does not match glint-482-r37. Transcripts are
+	# JSON, so a Windows path (C:/x from git) appears there as C:\\x.
 	last="-"; last_ts=0
+	wt_json=$(printf '%s' "$wt" | sed 's#/#\\\\#g')
+	transcripts=$(transcript_dirs "$wt")
 	if [ -n "$transcripts" ]; then
-		# shellcheck disable=SC2086
-		f=$(rg -l -e "${wt}/" -e "${wt}\"" $transcripts 2>/dev/null \
-			| xargs stat -f '%m %N' 2>/dev/null | sort -rn | head -1)
-		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
-			last=$(date -r "$last_ts" '+%Y-%m-%d' 2>/dev/null); fi
+		while IFS= read -r t; do
+			ts=$(mtime "$t")
+			[ -n "$ts" ] && [ "$ts" -gt "$last_ts" ] && last_ts=$ts
+		done <<-EOF
+		$(printf '%s\n' "$transcripts" | tr '\n' '\0' | xargs -0 rg -l -F \
+			-e "${wt}/" -e "${wt}\"" -e "${wt_json}\\\\" -e "${wt_json}\"" 2>/dev/null)
+		EOF
+		[ "$last_ts" -gt 0 ] && last=$(day "$last_ts")
 	fi
 	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
 
