@@ -20,7 +20,7 @@
 	],
 	"metadata": {
 		"upstream": "https://github.com/cursor/plugins/tree/main/pstack",
-		"upstreamVersion": "0.15.15",
+		"upstreamVersion": "0.15.25",
 		"port": "Claude Code and Codex port by jiroamato"
 	}
 }

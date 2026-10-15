@@ -75,6 +75,6 @@ Pick something real but small, and describe it the way you'd describe it to a co
 
 Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt. If `/poteto-mode` skips a step, the step stays in the list with `skip: <reason>`, so you can see what it chose not to do.
 
-From here you can type normal follow-ups. To keep `/poteto-mode` on for the whole session, follow the harness **keep the mode on** row in the [`pstack-harness`](../../skills/pstack-harness/SKILL.md) skill. On Claude Code, start the session as the agent with `claude --agent pstack:poteto-agent`, or add one line to your `CLAUDE.md`: "Apply the pstack:poteto-mode skill to any non-trivial task." On Codex, add the same line with `$poteto-mode` to `AGENTS.md`. Typing the skill once attaches it to that message, and its content stays in context, but a fresh task may not re-match a playbook.
+From here you can type normal follow-ups. To keep `/poteto-mode` on for the whole session, follow the harness **keep the mode on** row in the [`pstack-harness`](../../skills/pstack-harness/SKILL.md) skill. On Claude Code, add one line to your `CLAUDE.md`: "Apply the pstack:poteto-mode skill to any non-trivial task." On Codex, add the same line with `$poteto-mode` to `AGENTS.md`. Typing the skill once attaches it to that message, and its content stays in context, but a fresh task may not re-match a playbook.
 
 Next: [Route work through `/poteto-mode`](./02-poteto-mode.md).

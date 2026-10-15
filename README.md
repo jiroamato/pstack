@@ -53,7 +53,15 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 - `make-bot-ui` lost its Cursor Grok Bot webhook. It now wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack. Cloud subagents became git worktrees.
 - [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own addition. It assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework, and reports what to improve, in what order, and what to leave alone. It then lands the findings through `correct` and the Refactoring playbook. See the [plugin README](./pstack/README.md#kiss).
 
-Upstream version at the time of the port: 0.15.15.
+- `poteto-mode/scripts/worktree-audit.sh` finds the last chat in each worktree on Claude Code and Codex, on macOS, Linux, and Windows. Upstream reads only Cursor transcripts and uses BSD-only `stat -f` and `date -r`. The port also searches each worktree's own Claude Code project directory and matches the JSON-escaped Windows path. Expect conflicts in this file on an upstream sync.
+
+Upstream version this port tracks: 0.15.25.
+
+### Windows
+
+The scripts under `pstack/skills/poteto-mode/scripts/` were tested on Windows 11 with Git Bash and Bun. `watch-pr` and `orch` work against real GitHub PRs through `gh`. `worktree-audit.sh` works after the fix above.
+
+Five `orch` store tests fail on Windows with `bun test`. The failure is in the test harness, not in `orch`. The tests fake `gh` and `origin` with a bash script and prepend its directory to `PATH` with `:`, so Windows never finds the fake and the real `gh` runs instead. With a native `.exe` fake, all 68 tests pass. The tests are upstream's, so the fix belongs upstream.
 
 ## Layout
 
