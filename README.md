@@ -53,7 +53,7 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 - `make-bot-ui` lost its Cursor Grok Bot webhook. It now wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack. Cloud subagents became git worktrees.
 - [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own addition. It assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework, and reports what to improve, in what order, and what to leave alone. It then lands the findings through `correct` and the Refactoring playbook. See the [plugin README](./pstack/README.md#kiss).
 
-Upstream version at the time of the port: 0.15.15.
+Upstream version this port tracks: 0.15.25.
 
 ## Layout
 
