@@ -55,7 +55,7 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 
 - `poteto-mode/scripts/worktree-audit.sh` finds the last chat in each worktree on Claude Code and Codex, on macOS, Linux, and Windows. Upstream reads only Cursor transcripts and uses BSD-only `stat -f` and `date -r`. The port also searches each worktree's own Claude Code project directory and matches the JSON-escaped Windows path. Expect conflicts in this file on an upstream sync.
 
-Upstream version this port tracks: 0.15.25.
+Upstream version this port tracks: 0.15.28.
 
 ### Windows
 
