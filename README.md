@@ -55,13 +55,15 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 
 - `poteto-mode/scripts/worktree-audit.sh` finds the last chat in each worktree on Claude Code and Codex, on macOS, Linux, and Windows. Upstream reads only Cursor transcripts and uses BSD-only `stat -f` and `date -r`. The port also searches each worktree's own Claude Code project directory and matches the JSON-escaped Windows path. Expect conflicts in this file on an upstream sync.
 
-Upstream version this port tracks: 0.15.28.
+Upstream version this port tracks: 0.15.35.
 
 ### Windows
 
 The scripts under `pstack/skills/poteto-mode/scripts/` were tested on Windows 11 with Git Bash and Bun. `watch-pr` and `orch` work against real GitHub PRs through `gh`. `worktree-audit.sh` works after the fix above.
 
-Five `orch` store tests fail on Windows with `bun test`. The failure is in the test harness, not in `orch`. The tests fake `gh` and `origin` with a bash script and prepend its directory to `PATH` with `:`, so Windows never finds the fake and the real `gh` runs instead. With a native `.exe` fake, all 68 tests pass. The tests are upstream's, so the fix belongs upstream.
+Ten tests fail on Windows with `bun test`: nine `orch` store tests and one `watch-pr` fork-identity test. The failure is in the test harness, not in `orch` or `watch-pr`. The tests fake `gh` and `origin` with a shell script and prepend its directory to `PATH` with `:`, so Windows never finds the fake and the real `gh` runs instead. The other 72 tests pass. The tests are upstream's, so the fix belongs upstream.
+
+`statechart` runs on Windows after three changes the port adds to its scripts. Upstream stops TLC by killing its POSIX process group through `/bin/sh`. On Windows the port kills the process tree with `taskkill /T`, both after a check and from the janitor that cleans up when the command dies. It also starts Java with `-Dline.separator=\n`, because the report reads TLC's output line by line and Java on Windows ends lines with CRLF. With those changes, the command produces upstream's committed chart and report byte for byte for all 33 models in its test corpus, on Windows 11 with Node 24 and Temurin 25. Upstream's `statechart` test suite does not run on Windows, because it replaces Java with a `#!/usr/bin/env node` script. Expect conflicts in `run.ts` and `statechart.ts` on an upstream sync. The npm package leaves out the suite's 2.7 MB corpus.
 
 ## Layout
 
