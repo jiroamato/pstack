@@ -110,7 +110,12 @@ try {
       {
         detached: true,
         stdio: ["ignore", "inherit", "inherit"],
-        env: { ...process.env, TMPDIR: tmp },
+        env: {
+          ...process.env,
+          TMPDIR: tmp,
+          ...(process.platform === "win32" ? { TEMP: tmp, TMP: tmp } : {}),
+        },
+        windowsHide: true,
       },
     );
     janitor =
@@ -118,8 +123,8 @@ try {
         ? spawn(
             process.execPath,
             [
-              "-e",
-              'const [pid, ...dirs] = process.argv.slice(1); process.stdin.resume(); process.stdin.on("end", () => { require("node:child_process").spawnSync("taskkill", ["/T", "/F", "/PID", pid], { stdio: "ignore", windowsHide: true }); for (const dir of dirs) require("node:fs").rmSync(dir, { recursive: true, force: true }); });',
+              ...runtime,
+              path.join(import.meta.dirname, "janitor.ts"),
               String(worker.pid),
               stage,
               tmp,
@@ -142,7 +147,9 @@ try {
       worker.on("exit", (code) => resolve(code ?? 2)),
     );
     await Promise.race([stopped, exited]);
-    await killGroup(worker.pid as number);
+    // taskkill /T cannot reach the children of a worker that already exited, and its PID may be reused.
+    if (process.platform !== "win32" || worker.exitCode === null)
+      await killGroup(worker.pid as number);
     const verdict = await exited;
     if (stop) {
       console.error(`${stop} stopped the check, so the command wrote nothing.`);

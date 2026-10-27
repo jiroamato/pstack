@@ -74,6 +74,22 @@ test("re-running upgrades in place and drops skills the package no longer ships"
 	assert.notEqual(fs.readFileSync(path.join(target.skillsRoot, "tdd", "SKILL.md"), "utf8"), "edited locally");
 });
 
+test("marks shebang scripts executable even when the package lost the bit", { skip: process.platform === "win32" && "Windows has no execute bit" }, () => {
+	const { cwd, home } = sandbox();
+	const pluginRoot = path.join(path.dirname(cwd), "plugin");
+	const scripts = path.join(pluginRoot, "skills", "demo", "scripts");
+	fs.mkdirSync(scripts, { recursive: true });
+	fs.mkdirSync(path.join(pluginRoot, "agents"));
+	fs.writeFileSync(path.join(pluginRoot, "skills", "demo", "SKILL.md"), "demo");
+	fs.writeFileSync(path.join(scripts, "run"), "#!/bin/sh\necho ok\n", { mode: 0o644 });
+	fs.writeFileSync(path.join(scripts, "data.txt"), "not a script\n", { mode: 0o644 });
+
+	const { target } = install({ agent: "claude", scope: "project", cwd, home, pluginRoot });
+	const installed = path.join(target.skillsRoot, "demo", "scripts");
+	assert.equal(execFileSync(path.join(installed, "run"), { encoding: "utf8" }), "ok\n");
+	assert.equal(fs.statSync(path.join(installed, "data.txt")).mode & 0o111, 0);
+});
+
 test("refuses to overwrite a same-named skill it did not install unless forced", () => {
 	const { cwd, home } = sandbox();
 	const own = path.join(cwd, ".claude", "skills", "tdd");
