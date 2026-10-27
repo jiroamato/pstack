@@ -27,6 +27,7 @@
 		"pstack",
 		"!pstack/assets",
 		"!pstack/docs/guide/images",
+		"!pstack/skills/statechart/scripts/test",
 		"README.md",
 		"LICENSE"
 	],
