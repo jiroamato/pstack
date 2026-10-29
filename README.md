@@ -48,6 +48,7 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 - `pstack/.claude-plugin/plugin.json` and `pstack/.codex-plugin/plugin.json` are the two manifests. `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` at the repo root make the repo installable as a marketplace on each tool.
 - `pstack/agents/` holds the Claude Code subagents (`poteto-agent`, `comment-sicko`). `pstack/codex/agents/` holds the same two as Codex TOML, which `setup-pstack` installs into `~/.codex/agents/` because Codex plugins cannot ship agents.
 - `~/.pstack/models.md` replaces Cursor's always-applied model rule. It has one section per harness. `setup-pstack` writes it.
+- `~/.pstack/store/<slug>/` replaces Cursor's agent store and Project store, one directory per program or run. Orchestrate keeps its tracker there as `notes.md`.
 - Every skill that had `disable-model-invocation: true` also has an `agents/openai.yaml` with `allow_implicit_invocation: false`, so Codex treats it as user-invoked too.
 - [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) are bundled from Cursor's team kit and adapted for both harnesses. Code-writing workflows load `deslop`; web/IDE/Electron workflows load `control-ui`, and CLI/TUI workflows load `control-cli`. Project `verify-<app>` skills supply app-specific commands and selectors alongside those drivers. There is no separate `control` skill. They use available terminal/browser tools; no separate team-kit plugin is needed.
 - `make-bot-ui` lost its Cursor Grok Bot webhook. It now wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack. Cloud subagents became git worktrees.
@@ -55,13 +56,13 @@ pstack's skills are written in the Agent Skills format, so they load on both har
 
 - `poteto-mode/scripts/worktree-audit.sh` finds the last chat in each worktree on Claude Code and Codex, on macOS, Linux, and Windows. Upstream reads only Cursor transcripts. The port also searches each worktree's own Claude Code project directory and matches the JSON-escaped Windows path. Expect conflicts in this file on an upstream sync.
 
-Upstream version this port tracks: 0.15.35.
+Upstream version this port tracks: 0.15.36.
 
 ### Windows
 
-The scripts under `pstack/skills/poteto-mode/scripts/` were tested on Windows 11 with Git Bash and Bun. `watch-pr` and `orch` work against real GitHub PRs through `gh`. `worktree-audit.sh` works after the fix above.
+The scripts under `pstack/skills/poteto-mode/scripts/` were tested on Windows 11 with Git Bash and Bun. `watch-pr` works against real GitHub PRs through `gh`. `worktree-audit.sh` works after the fix above.
 
-Ten tests fail on Windows with `bun test`: nine `orch` store tests and one `watch-pr` fork-identity test. The failure is in the test harness, not in `orch` or `watch-pr`. The tests fake `gh` and `origin` with a shell script and prepend its directory to `PATH` with `:`, so Windows never finds the fake and the real `gh` runs instead. The other 72 tests pass. The tests are upstream's, so the fix belongs upstream.
+`bun test` passes on Windows after the port changes one upstream test. The `watch-pr` fork-identity test fakes `gh` with a shell script and prepends its directory to `PATH` with `:`, so on Windows the real `gh` ran instead of the fake. The port adds a `gh.cmd` fake next to the shell script and joins `PATH` with the platform's separator. Expect a conflict in `watch-pr/github.test.ts` on an upstream sync.
 
 `statechart` runs on Windows after changes the port adds to its scripts. Upstream stops TLC by killing its POSIX process group through `/bin/sh`. On Windows the port kills the process tree with `taskkill /T` after a check, and `janitor.ts` does the same and removes the command's folders when the command dies. The worker also gets `TEMP` and `TMP`, which Windows reads in place of `TMPDIR`. Java starts with `-Dline.separator=\n`, because the report reads TLC's output line by line and Java on Windows ends lines with CRLF. With those changes, the command produces upstream's committed chart and report byte for byte for all 33 models in its test corpus, on Windows 11 with Node 24 and Temurin 25, and for a sample of them on Bun and Deno. Killing the command stops TLC and removes its folders. Killing the command's whole process tree also stops TLC, but leaves its folders behind, because Windows cannot move the janitor out of the tree. Upstream's `statechart` test suite does not run on Windows, because it replaces Java with a `#!/usr/bin/env node` script. On Linux it gives the same results with the port's changes as without them. Expect conflicts in `run.ts` and `statechart.ts` on an upstream sync. The npm package leaves out the suite's 2.7 MB corpus.
 
