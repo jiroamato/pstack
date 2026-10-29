@@ -1,6 +1,6 @@
 # pstack
 
-> this is a port of [poteto's pstack](https://github.com/cursor/plugins/tree/main/pstack) from cursor to claude code and codex, maintained by [jiroamato](https://github.com/jiroamato). the skills, playbooks, and principles are poteto's, kept as close to upstream as the harnesses allow. the [`pstack-harness`](./skills/pstack-harness/SKILL.md) adapter, the manifests, the agent definitions, and `/setup-pstack` are the port's. upstream version: 0.15.35.
+> this is a port of [poteto's pstack](https://github.com/cursor/plugins/tree/main/pstack) from cursor to claude code and codex, maintained by [jiroamato](https://github.com/jiroamato). the skills, playbooks, and principles are poteto's, kept as close to upstream as the harnesses allow. the [`pstack-harness`](./skills/pstack-harness/SKILL.md) adapter, the manifests, the agent definitions, and `/setup-pstack` are the port's. upstream version: 0.15.36.
 
 i'm [poteto](https://x.com/poteto). i'm not a president or ceo, but i've worked with millions of lines of code at Meta, Netflix, and Cursor. i'm also on the react core team where i help build and maintain react compiler.
 
