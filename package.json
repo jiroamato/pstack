@@ -1,6 +1,6 @@
 {
 	"name": "@jiroamato/pstack",
-	"version": "0.21.0",
+	"version": "0.22.0",
 	"description": "poteto's pstack for Claude Code and Codex. npx installer: copies the skills and agents into your project or your home directory.",
 	"keywords": [
 		"pstack",
