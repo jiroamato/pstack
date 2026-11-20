@@ -8,6 +8,8 @@ The plugin lives in [`pstack/`](./pstack/). Its [README](./pstack/README.md) is 
 
 Two ways. As a plugin, which each tool updates for you and namespaces on Claude Code (`/pstack:poteto-mode`). Or copied into a skills directory with npx, which puts the files in your project or home directory where you can read and edit them, with bare names (`/poteto-mode`).
 
+Both need [Node.js](https://nodejs.org) 20 or newer on your `PATH`. `npx` comes with it, and the hooks that keep `poteto-mode` on run `node`. A plugin install on a machine without Node still loads the skills, but none of the hooks run.
+
 ### With npx
 
 ```bash
@@ -50,13 +52,22 @@ In Cursor, a Custom Mode keeps `/poteto-mode` in context on every turn. Claude C
 - **Every subagent gets `worker.md`.** The hooks give its text to each agent the session starts, whether or not the brief names it.
 - **`off` ends it.** Type `/pstack:poteto-mode off` or `$pstack:poteto-mode off`, without the `pstack:` prefix after an npx install.
 
-The hooks run `node`, and they keep one small file per session in `~/.pstack/sessions/`. A plugin install loads them from the plugin. An npx install registers them in the settings file. Codex runs a hook only after you trust it, and asks again after each pstack update. Its review screen lists the four hooks by name, each starting with `pstack:`. `codex exec` skips an untrusted hook without a message.
+The hooks keep one small file per session in `~/.pstack/sessions/`. A plugin install loads them from the plugin. An npx install registers them in the settings file. Codex runs a hook only after you trust it, and asks again after each pstack update. Its review screen lists the four hooks by name, each starting with `pstack:`. `codex exec` skips an untrusted hook without a message.
 
-Three limits:
+Four limits:
 
 - **Claude Code project installs.** Start Claude Code in the folder that holds `.claude/`. From a subfolder it still loads the skills, but it reads `settings.json` only from the folder it starts in, so the hooks do not run. A Codex project install works from any subfolder.
 - **One install per harness.** With a plugin and an npx install together, both sets of hooks run and each message arrives twice.
 - **Forked sessions.** A fork is a new session, so type the command again there.
+- **The command starts the message.** In Claude Code the hooks look for `/pstack:poteto-mode` at the start of the prompt. In both harnesses `off` counts only when the command and `off` are the whole message.
+
+An app that runs Claude Code for you, such as T3 Code, runs the same hooks, because it loads your Claude Code settings and plugins. This was checked with the flags T3 Code starts Claude Code with, not inside the app. Three things differ there:
+
+- **Send the command as its own message.** When the app puts text before your message, such as a marker for a reply you quoted, the command no longer starts the message.
+- **Use a plugin or a global install.** These apps often work in a git worktree, and a project install reaches a worktree only when `.claude/` is committed.
+- **Each session the app starts is separate.** The mode stays on when the app restarts or resumes a session. A new session it creates for a delegate needs the command too.
+
+The hooks were run live on Windows and Linux, with Claude Code 2.1.329 and Codex 0.171.0, as a project install and a global install on both, and as a plugin on Windows. Each run covered the terminal UI or print and exec mode. They have not been run on macOS.
 
 Playbooks copy their steps into a todo list. Claude Code leaves its task tools out on newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`. The npx install sets it in the settings file, and `setup-pstack` sets it for a plugin install. Codex 0.171 has no plan tool, so there the steps go in a checklist in the reply.
 
