@@ -49,7 +49,7 @@ test("installs skills and agents for Codex globally", () => {
 	const agent = fs.readFileSync(path.join(home, ".codex", "agents", "poteto-agent.toml"), "utf8");
 	assert.ok(agent.startsWith("# Installed by npx @jiroamato/pstack"));
 	assert.ok(agent.includes("poteto-mode path: ~/.agents/skills/poteto-mode/SKILL.md"));
-	assert.ok(agent.includes('# model = "<setup-pstack fills this in>"'));
+	assert.ok(!/^model/m.test(agent), "a model in the agent file would override what each spawn passes");
 	assert.ok(fs.existsSync(path.join(home, ".codex", "agents", "comment-sicko.toml")));
 	assert.ok(!fs.existsSync(path.join(cwd, ".agents")));
 });

@@ -56,40 +56,46 @@ async function main() {
 			Object.entries(SCOPES).map(([value, spec]) => ({ value, label: `${spec.label} (${spec.describe(process.cwd())})` })),
 		));
 
+	const configDir = process.env[AGENTS[agent].configEnv] || undefined;
 	if (command === "uninstall") {
-		const removed = uninstall({ agent, scope });
+		const removed = uninstall({ agent, scope, configDir });
 		if (!removed) return console.log(`Nothing to remove: no pstack install found for ${AGENTS[agent].label} (${scope}).`);
 		return console.log(`Removed ${removed.skills.length} skills and ${removed.agents.length} agents from ${removed.target.skillsRef}.`);
 	}
 
 	let force = values.force;
-	const conflicts = force ? [] : findConflicts(resolveTarget({ agent, scope }));
+	const conflicts = force ? [] : findConflicts(resolveTarget({ agent, scope, configDir }));
 	if (conflicts.length > 0) {
 		console.log(`These already exist and were not installed by pstack: ${conflicts.join(", ")}`);
 		if (!interactive || !(await confirm("Overwrite them?"))) fail("aborted. Re-run with --force to overwrite.");
 		force = true;
 	}
 
-	const result = install({ agent, scope, force });
+	const result = install({ agent, scope, force, configDir });
 	const verb = result.upgraded ? "Updated" : "Installed";
 	console.log(`${verb} pstack ${VERSION} for ${AGENTS[agent].label}: ${result.skills.length} skills in ${result.target.skillsRef}, ${result.agents.length} agents next to them.`);
-	console.log(agent === "claude" ? nextStepsClaude() : nextStepsCodex());
+	if (result.hooks) console.log(`Hooks in ${result.target.hooks.settingsRef} keep poteto-mode on through later turns and compaction.`);
+	console.log(agent === "claude" ? nextStepsClaude(scope) : nextStepsCodex());
 }
 
-function nextStepsClaude() {
+function nextStepsClaude(scope) {
+	const where = scope === "project" ? " started in this folder, because Claude Code loads these hooks only from the folder it starts in" : "";
 	return `
-Next, in a new Claude Code session:
+Next, in a new Claude Code session${where}:
   /setup-pstack        pick models once
-  /poteto-mode <task>  start any rigorous task
+  /poteto-mode <task>  start any rigorous task, and keep the mode on for the session
+  /poteto-mode off     end the mode
 
 Skills are not namespaced here, so type /poteto-mode, not /pstack:poteto-mode.`;
 }
 
 function nextStepsCodex() {
 	return `
-Next, in a new Codex session:
+Next, start a new Codex session. It asks you to review the pstack hooks, now and after each
+update. Choose "Trust all and continue", or run /hooks later. Then:
   $setup-pstack        pick models once
-  $poteto-mode <task>  start any rigorous task`;
+  $poteto-mode <task>  start any rigorous task, and keep the mode on for the session
+  $poteto-mode off     end the mode`;
 }
 
 main().catch((error) => fail(error.message));
