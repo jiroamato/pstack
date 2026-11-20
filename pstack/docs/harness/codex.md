@@ -41,7 +41,7 @@ pstack skills use Cursor names. In Codex, read this file once per session, then 
 | `auto` or `inherit-parent` | Omit `model` and `reasoning_effort`. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.codex/pstack-models.md`. Codex does not load it on its own, so read it before you pick a model for a role. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `gpt-6.1-sol xhigh` | `model: "gpt-6.1-sol"` and `reasoning_effort: "xhigh"`. |
-| "A different vendor", "never from the parent's vendor" | Families go by model name. When every runnable model is GPT, treat `gpt-6-astra`, `gpt-6.1-sol`, and `gpt-6-luna` as the families and say the vendor check did not run. |
+| "A different vendor", "never from the parent's vendor" | Families go by model name. When every runnable model is GPT, treat `gpt-6-astra`, `gpt-6.1-sol`, and `gpt-6-luna` as the families and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
 
 If a spawn rejects `model` or `reasoning_effort`, retry without the field that failed and say so.
 
@@ -52,6 +52,7 @@ Codex has no always-applied rule file, so `setup-pstack` writes a file that skil
 - Detect. The detected models are the ones the `spawn_agent` schema lists for `model`. `spawn_agent` rejects every other name, so a Claude or Gemini model the provider serves does not count. If the schema lists none, use `model` from `~/.codex/config.toml`, or ask the user to paste the ids from their `/model` picker.
 - Load. If `~/.codex/pstack-models.md` is missing and `~/.pstack/models.md` exists, an older version of this port wrote it. Read its `## codex` section as the current choices, and tell the user the old file can be deleted.
 - Defaults. Map each default slug with the Models rows: `claude-opus-5-5-xhigh-fast` is `gpt-6.1-sol xhigh` and `claude-fable-5-2-high` is `gpt-6-astra high`, unless the session can run the Claude model itself.
+- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers. Write one as `<model> <effort>`, such as `claude-opus-5-5 xhigh`. A default slug keeps its own model when a provider can run it, and `gemini-4-neon-xhigh` takes the model that [T3 Code](#t3-code) gives it.
 - Write. Write `~/.codex/pstack-models.md` with no frontmatter, then the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5 as `<model> <effort>`. Overwrite the whole file. Never put the role lines in `AGENTS.md`.
 - Agents. Codex plugins cannot ship agents. In a plugin install, copy `<pstack>/codex/agents/poteto-agent.toml` and `<pstack>/codex/agents/comment-sicko.toml` to `~/.codex/agents/`, creating the folder if needed, and replace `<setup-pstack fills this in>` on the `poteto-mode path:` line with the absolute path of `<pstack>/skills/poteto-mode/SKILL.md`. A copied install already put both files in `.codex/agents/` or `~/.codex/agents/` with the path filled in. Set no `model` or `model_reasoning_effort` in either file, and delete those lines from a file an older setup filled in. A value there overrides what a spawn passes, and pstack picks the model and effort for each spawn. The agents load in new Codex sessions.
 - Hooks. pstack's hooks keep `poteto-mode` on through later turns and compaction, and Codex runs a hook only after the user trusts it. The Codex TUI asks about new or changed hooks when it starts. Tell the user to choose "Trust all and continue" there, or to run `/hooks`, and to do it again after each pstack update.
@@ -82,3 +83,10 @@ Codex has no Cursor Automations, Bugbot, Cursor cloud agents, built-in PR tool, 
 | `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
 | A Custom Mode, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this once the user has trusted them. One `$poteto-mode` turns the mode on for the rest of the session. Each later prompt then arrives with a reminder that the mode is on, and after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the session opened. The user ends it with `$poteto-mode off`. In a plugin install both are `$pstack:poteto-mode`. |
 | A step the Codex sandbox blocks, such as `git commit` under `workspace-write` | Skip with the line, and name the command the user must run or approve. |
+
+## T3 Code
+
+When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
+
+- A `gemini-*` or `grok-*` slug that no provider can run takes the first model of the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
+- `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.

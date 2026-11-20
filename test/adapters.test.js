@@ -84,6 +84,15 @@ for (const name of ADAPTERS) {
 	});
 }
 
+test("both adapters have the same T3 Code section", () => {
+	const [claude, codex] = ADAPTERS.map((name) => {
+		const adapter = fs.readFileSync(path.join(PLUGIN_ROOT, "docs", "harness", `${name}.md`), "utf8");
+		return adapter.split(/^## /m).find((part) => part.startsWith("T3 Code\n"));
+	});
+	assert.match(claude ?? "", /`gemini-\*`/);
+	assert.equal(codex, claude);
+});
+
 test("every skill that uses a Cursor name links both adapters", () => {
 	const used = new Set([...cursorNamesBySkill().values()].flat());
 	const unlinked = [...used].filter((skill) => {
