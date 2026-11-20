@@ -13,7 +13,7 @@ Usage:
 Options:
   --agent <claude|codex>     which harness to install for
   --scope <project|global>   this project (cwd) or your home directory
-  --force                    overwrite same-named skills pstack did not install
+  --force                    overwrite same-named skills or a pstack folder that pstack did not install
   --help                     show this text
 
 With no options the command asks. Re-running install upgrades in place.`;
@@ -65,7 +65,7 @@ async function main() {
 	let force = values.force;
 	const conflicts = force ? [] : findConflicts(resolveTarget({ agent, scope }));
 	if (conflicts.length > 0) {
-		console.log(`These skills already exist and were not installed by pstack: ${conflicts.join(", ")}`);
+		console.log(`These already exist and were not installed by pstack: ${conflicts.join(", ")}`);
 		if (!interactive || !(await confirm("Overwrite them?"))) fail("aborted. Re-run with --force to overwrite.");
 		force = true;
 	}

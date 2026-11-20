@@ -1,16 +1,13 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { finished } from "node:stream/promises";
+import { killGroup } from "./kill.ts";
 
-// Windows has no process groups, so this stands in for the /bin/sh janitor in statechart.ts.
-// When the command's end of stdin closes, it kills the worker's process tree and removes the folders.
 const [pid, ...dirs] = process.argv.slice(2);
 
-process.stdin.resume();
-process.stdin.on("end", () => {
-  spawnSync("taskkill", ["/T", "/F", "/PID", pid], { stdio: "ignore", windowsHide: true });
-  for (const dir of dirs)
-    try {
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
-    } catch {}
-  process.exit(0);
-});
+let input = "";
+process.stdin.setEncoding("utf8").on("data", (chunk: string) => (input += chunk));
+await finished(process.stdin).catch(() => {});
+const running = !input.includes("exited");
+const groupOutlivesWorker = process.platform !== "win32";
+if (running || groupOutlivesWorker) await killGroup(Number(pid));
+for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });

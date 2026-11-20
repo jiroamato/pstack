@@ -1,0 +1,80 @@
+# pstack in Codex
+
+pstack skills use Cursor names. In Codex, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. In a copied install (`npx @jiroamato/pstack`), `<pstack>/skills/` is the skills folder that holds the skill, such as `~/.agents/skills/`, and `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it, such as `~/.agents/pstack/docs/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
+
+## Tools
+
+| Cursor | Codex |
+| --- | --- |
+| `Task` | `spawn_agent`. Spawns run in the background. Each final answer arrives as a message when the agent finishes. `wait_agent` blocks until any agent has an update and returns only a summary. |
+| `AskQuestion` | `request_user_input` when the turn lists it. It exists only in Plan mode. Otherwise ask in plain text, or under an autonomy grant make the call and say what you chose. |
+| Open a todolist, or copy steps into the todolist tool | Use `update_plan` if the session offers it. Otherwise keep the list in your reply and update it at each phase. |
+| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills are user-invoked only, so a delegate cannot resolve `$name`. When you tell the user to type it, write `$<name>`. |
+| `Grep`, `Glob` | `rg` in the shell. |
+| `cursor-team-kit` skills: `deslop`, `control-ui`, `control-cli` | They ship with pstack. Read `<pstack>/skills/<name>/SKILL.md` and follow it. |
+| Cursor's built-in `create-skill` | `$skill-creator`, bundled with Codex. |
+
+## Subagent fields
+
+| Cursor | Codex |
+| --- | --- |
+| Every spawn | Pass `fork_turns: "none"`, so the agent starts from its brief and not from your history. Give it a `task_name` of lowercase letters, digits, and underscores. Codex's default, `all`, copies your whole history and breaks the review separation pstack relies on. |
+| `subagent_type: generalPurpose` | `agent_type: "default"` |
+| `poteto-agent`, `comment-sicko` | `agent_type: "poteto-agent"`, `agent_type: "comment-sicko"`, once `setup-pstack` has installed them in `~/.codex/agents/`. Before that, `default` for `poteto-agent` with "Read the poteto-mode skill in full before any work" as the first line of the message, and `explorer` for `comment-sicko` with the body of `<pstack>/codex/agents/comment-sicko.toml` as the message. |
+| `readonly: true` | `agent_type: "explorer"`. The brief also says "do not edit files", and you check `git status` afterward. |
+| `readonly: false` | `agent_type: "default"`, or `worker` for implementation. |
+| `environment: "cloud"` | Create a `git worktree` per worker and name its path and branch in the message. |
+| `environment: "local"` | Omit. |
+| `cloud_base_branch: <b>` | Base the worker's worktree on `<b>`. |
+| `run_in_background: true` | Omit. Every spawn runs in the background. |
+| `resume` | `followup_task` with the agent's `task_name` gives an agent that finished or is idle a new task, with its context intact. `send_message` adds a note to a running agent without starting a turn. `interrupt_agent` stops its current turn. |
+| `file_attachments` | List the paths in the brief. |
+
+## Models
+
+| Cursor | Codex |
+| --- | --- |
+| A `claude-*`, `gemini-*`, `grok-*`, or `gpt-*` slug | When `setup-pstack` found that same model among the ones this session can run, pass it as `model`. Otherwise map by family: `claude-opus-*` to `gpt-6.1-sol`, `claude-fable-*` to `gpt-6-astra`, and any other family to `gpt-6-luna`. Drop `-fast`. |
+| The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | `reasoning_effort: "xhigh"`. Codex takes `low`, `medium`, `high`, `xhigh`, and `max`. |
+| `auto` or `inherit-parent` | Omit `model` and `reasoning_effort`. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.codex/pstack-models.md`. Codex does not load it on its own, so read it before you pick a model for a role. If the file or the role's line is missing, use the skill's default slug. |
+| A role value `<model> <effort>`, such as `gpt-6.1-sol xhigh` | `model: "gpt-6.1-sol"` and `reasoning_effort: "xhigh"`. |
+| "A different vendor", "never from the parent's vendor" | Families go by model name. When every runnable model is GPT, treat `gpt-6-astra`, `gpt-6.1-sol`, and `gpt-6-luna` as the families and say the vendor check did not run. |
+
+If a spawn rejects `model` or `reasoning_effort`, retry without the field that failed and say so.
+
+## setup-pstack
+
+Codex has no always-applied rule file, so `setup-pstack` writes a file that skills read. Follow its steps with these changes:
+
+- Detect. Read `model` and `model_reasoning_effort` from `~/.codex/config.toml`, and the model list that the `spawn_agent` description gives when it has one. If neither names the user's models, ask the user to paste the ids from their `/model` picker. Some providers serve Claude or Gemini models through Codex. A model counts as detected only when one of these sources names it.
+- Load. If `~/.codex/pstack-models.md` is missing and `~/.pstack/models.md` exists, an older version of this port wrote it. Read its `## codex` section as the current choices, and tell the user the old file can be deleted.
+- Defaults. Map each default slug with the Models rows: `claude-opus-5-5-xhigh-fast` is `gpt-6.1-sol xhigh` and `claude-fable-5-2-high` is `gpt-6-astra high`, unless the session can run the Claude model itself.
+- Write. Write `~/.codex/pstack-models.md` with no frontmatter, then the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5 as `<model> <effort>`. Overwrite the whole file. Never put the role lines in `AGENTS.md`.
+- Agents. Codex plugins cannot ship agents. In a plugin install, copy `<pstack>/codex/agents/poteto-agent.toml` and `<pstack>/codex/agents/comment-sicko.toml` to `~/.codex/agents/`, creating the folder if needed, and replace `<setup-pstack fills this in>` on the `poteto-mode path:` line with the absolute path of `<pstack>/skills/poteto-mode/SKILL.md`. A copied install already put both files in `.codex/agents/` or `~/.codex/agents/` with the path filled in, so edit them in place. In each file, uncomment `model` and `model_reasoning_effort` and fill them from the `feature, refactoring` line for `poteto-agent` and the `judgment and prose` line for `comment-sicko`. For `inherit-parent` or `auto`, delete both lines. The agents load in new Codex sessions.
+
+## Paths
+
+| Cursor | Codex |
+| --- | --- |
+| `.cursor/skills/`, `~/.cursor/skills/` | `.agents/skills/`, `~/.agents/skills/` |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.codex/plugins/cache/<marketplace>/pstack/<version>/`, `.codex-plugin/plugin.json` |
+| `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md`. Codex never reads `.mdc` files. The model rule is the exception. See Models. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. Read the local copy and never fetch it. Give the user the URL when they need a link. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<id>.jsonl`. The first line is `session_meta` and holds `cwd`. Read only files whose `cwd` is this workspace. |
+| `.cursor/worktrees/` | `~/.codex/worktrees/` for Codex app worktrees. `git worktree list` is the source of truth. |
+| The agent's store, "the root agent's store (path in the system prompt)" | `~/.pstack/store/<slug>/`, one folder per run or program, where `<slug>` names the work. Create it on first use. |
+
+## Cursor-only features
+
+Codex has no Cursor Automations, Bugbot, Cursor cloud agents, built-in PR tool, built-in `/loop`, `/visualize`, or Custom Modes. When a step needs one, put one line in your reply, `Skipped in Codex: <step>. <reason>.`, then go on to the next step. Do not stop, ask, or retry. When a later step needs what the skipped step made, such as a URL or a key, leave a placeholder and name it in the line.
+
+| Cursor | Codex |
+| --- | --- |
+| Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. This port's `make-bot-ui` wakes a ChatGPT Dot through Slack instead. Follow it as written. |
+| Bugbot | Bugbot comments on a GitHub PR are ordinary review threads, so triage them with the forge command that the step gives. Skip a step that starts, waits for, or configures Bugbot when the PR has no Bugbot check or comment. |
+| Cursor cloud agents | `environment: "cloud"` maps to a worktree, as in Subagent fields. Skip a step that needs the cloud agent itself. |
+| A built-in PR tool | Use the forge command that the step gives, such as `gh pr create`. That is not a skip, so write no line. |
+| `/loop`, `/loop until X`, `/loop 1h` | Poll inside the turn with a shell loop, such as `until <check>; do sleep 300; done`, or spawn an agent that watches the event and reports. For a schedule that outlives the session, the Codex app's Automations. |
+| `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
+| A Custom Mode, keeping `/poteto-mode` on for the whole chat | Add one line to `AGENTS.md` or `~/.codex/AGENTS.md`: "Apply $poteto-mode to any non-trivial task." |
