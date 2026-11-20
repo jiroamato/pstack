@@ -1,0 +1,102 @@
+{
+	"description": "Keeps poteto-mode on for the session once the user invokes it: on later turns, after compaction, and in subagents.",
+	"hooks": {
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"prompt"
+						]
+					}
+				]
+			}
+		],
+		"SessionStart": [
+			{
+				"matcher": "compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"1"
+						]
+					},
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"2"
+						]
+					},
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"3"
+						]
+					},
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"4"
+						]
+					},
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"5"
+						]
+					},
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"restore",
+							"6"
+						]
+					}
+				]
+			}
+		],
+		"SubagentStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node",
+						"args": [
+							"${CLAUDE_PLUGIN_ROOT}/hooks/pstack-hook.mjs",
+							"claude",
+							"subagent"
+						]
+					}
+				]
+			}
+		]
+	}
+}

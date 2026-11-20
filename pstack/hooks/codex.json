@@ -1,0 +1,51 @@
+{
+	"description": "Keeps poteto-mode on for the session once the user invokes it: on later turns, after compaction, and in subagents.",
+	"hooks": {
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/hooks/pstack-hook.mjs\" codex prompt",
+						"timeout": 30
+					}
+				]
+			}
+		],
+		"SessionStart": [
+			{
+				"matcher": "compact|resume",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/hooks/pstack-hook.mjs\" codex restore",
+						"timeout": 30,
+						"additionalContextLimit": 0
+					}
+				]
+			}
+		],
+		"PostCompact": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/hooks/pstack-hook.mjs\" codex compacted",
+						"timeout": 30
+					}
+				]
+			}
+		],
+		"SubagentStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${PLUGIN_ROOT}/hooks/pstack-hook.mjs\" codex subagent",
+						"timeout": 30
+					}
+				]
+			}
+		]
+	}
+}

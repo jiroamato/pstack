@@ -32,5 +32,6 @@
 				"logo": "./assets/logo.png"
 			}
 		}
-	}
+	},
+	"hooks": "./hooks/codex.json"
 }

@@ -14,12 +14,12 @@ Two ways. As a plugin, which each tool updates for you and namespaces on Claude 
 npx @jiroamato/pstack install
 ```
 
-It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills, the two agents, and a `pstack/` folder with the harness adapters and the guide there. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
+It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills, the two agents, and a `pstack/` folder with the harness adapters, the guide, and the hook script there. It also adds pstack's hooks to the settings file in the table, and keeps every other setting in that file. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. A global install follows `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when you have set one, in place of `~/.claude` or `~/.codex`. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
 
 | agent | project | global |
 |---|---|---|
-| Claude Code | `.claude/skills/`, `.claude/agents/`, `.claude/pstack/` | `~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/pstack/` |
-| Codex | `.agents/skills/`, `.codex/agents/`, `.agents/pstack/` | `~/.agents/skills/`, `~/.codex/agents/`, `~/.agents/pstack/` |
+| Claude Code | `.claude/skills/`, `.claude/agents/`, `.claude/pstack/`, hooks in `.claude/settings.json` | `~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/pstack/`, hooks in `~/.claude/settings.json` |
+| Codex | `.agents/skills/`, `.codex/agents/`, `.agents/pstack/`, hooks in `.codex/hooks.json` | `~/.agents/skills/`, `~/.codex/agents/`, `~/.agents/pstack/`, hooks in `~/.codex/hooks.json` |
 
 ### As a plugin
 
@@ -34,12 +34,31 @@ Codex:
 
 ```bash
 codex plugin marketplace add jiroamato/pstack
-codex plugin add pstack
+codex plugin add pstack@pstack-plugins
 ```
 
-Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$poteto-mode`. Drop the `pstack:` prefix after an npx install. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
+Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$pstack:setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$pstack:poteto-mode`. Drop the `pstack:` prefix after an npx install. In Codex, also run `/hooks` once and trust the pstack hooks, because Codex skips a hook until you trust it. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
 
-Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name` in the composer. In `codex exec` scripts that mention is not resolved, so pass the skill's `SKILL.md` path in the prompt instead. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
+Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name`. That works in the composer and, since Codex 0.171, in `codex exec`. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
+
+### Staying in poteto-mode
+
+In Cursor, a Custom Mode keeps `/poteto-mode` in context on every turn. Claude Code and Codex have no Custom Modes, so the port ships hooks that do the same job:
+
+- **One invocation turns the mode on for the session.** That turn is told where the playbooks, the adapter, and `worker.md` are. Each later prompt arrives with the short reminder a Custom Mode sends: the mode is still on, and where to read the skill again.
+- **Compaction no longer drops the skill.** After a compaction the hooks put back those paths and the text of `poteto-mode`, the adapter, and the playbooks the session opened. They also list the other pstack files the session had read, and the open tasks in Claude Code.
+- **Every subagent gets `worker.md`.** The hooks give its text to each agent the session starts, whether or not the brief names it.
+- **`off` ends it.** Type `/pstack:poteto-mode off` or `$pstack:poteto-mode off`, without the `pstack:` prefix after an npx install.
+
+The hooks run `node`, and they keep one small file per session in `~/.pstack/sessions/`. A plugin install loads them from the plugin. An npx install registers them in the settings file. Codex runs a hook only after you trust it in `/hooks`, and asks again after each pstack update. `codex exec` skips an untrusted hook without a message.
+
+Three limits:
+
+- **Claude Code project installs.** Start Claude Code in the folder that holds `.claude/`. From a subfolder it still loads the skills, but it reads `settings.json` only from the folder it starts in, so the hooks do not run. A Codex project install works from any subfolder.
+- **One install per harness.** With a plugin and an npx install together, both sets of hooks run and each message arrives twice.
+- **Forked sessions.** A fork is a new session, so type the command again there.
+
+Playbooks copy their steps into a todo list. Claude Code leaves its task tools out on newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`. The npx install sets it in the settings file, and `setup-pstack` sets it for a plugin install. Codex 0.171 has no plan tool, so there the steps go in a checklist in the reply.
 
 ## What the port changed
 
@@ -47,8 +66,9 @@ Upstream pstack now ships its own Claude Code build: a copy of the Cursor skills
 
 - **Codex.** [`docs/harness/codex.md`](./pstack/docs/harness/codex.md) is the same adapter for Codex, and every skill that names the Claude Code adapter also names it. `pstack/codex/agents/` holds `poteto-agent` and `comment-sicko` as Codex TOML, which `setup-pstack` installs into `~/.codex/agents/`, because Codex plugins cannot ship agents. Every skill with `disable-model-invocation: true` has an `agents/openai.yaml` with `allow_implicit_invocation: false`.
 - **Manifests and installer.** `pstack/.claude-plugin/plugin.json` and `pstack/.codex-plugin/plugin.json`, the two marketplace files at the repo root, and the npx installer. A copied install puts the adapters, the guide, and the plugin README in a `pstack/` folder next to the skills folder, such as `~/.claude/pstack/`, and rewrites each link so it still resolves.
-- **Rows the upstream adapter misses.** The "This port" table at the end of the Claude Code adapter covers the bundled team-kit skills, Cursor's `create-skill`, the agent store (`~/.pstack/store/<slug>/`), `/visualize`, Custom Modes, transcript paths on Windows, and copied installs.
-- **Agents.** Upstream's `poteto-agent.md` names a Cursor model slug and searches `~/.cursor/plugins/` for `poteto-mode`. The port's runs on the parent's model unless the spawn passes one, and reads `poteto-mode` from `${CLAUDE_PLUGIN_ROOT}`. `comment-sicko` is limited to read-only tools.
+- **Rows the upstream adapter misses.** The "This port" table at the end of the Claude Code adapter covers the bundled team-kit skills, Cursor's `create-skill`, the agent store (`~/.pstack/store/<slug>/`), `/loop`, `/visualize`, Custom Modes, the vendor check, the task tools, transcript paths on Windows, and copied installs. Two upstream rows changed: the todo list maps to `TaskCreate`, and `resume` maps to `SendMessage`. [`ketchup`](./pstack/skills/ketchup/SKILL.md) uses `/visualize`, so it gains the line that names the adapters. `npm test` fails when a skill uses a Cursor name that either adapter has no row for.
+- **Hooks.** [`hooks/pstack-hook.mjs`](./pstack/hooks/pstack-hook.mjs) keeps `poteto-mode` on for the session, as [Staying in poteto-mode](#staying-in-poteto-mode) describes. `hooks/claude.json` and `hooks/codex.json` register it, and each plugin manifest names its own file.
+- **Agents.** Upstream's `poteto-agent.md` names a Cursor model slug and searches `~/.cursor/plugins/` for `poteto-mode`. The port's runs on the parent's model unless the spawn passes one, and reads `poteto-mode` from `${CLAUDE_PLUGIN_ROOT}`. `comment-sicko` is limited to read-only tools. The Codex agent files set no model, because a model in the file overrides the one each spawn passes.
 - **Bundled skills.** [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) come from Cursor's team kit, which upstream assumes is installed. [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own: it assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework, and reports what to improve, in what order, and what to leave alone. It is synced verbatim from [jiroamato/kiss](https://github.com/jiroamato/kiss) and never edited here. It links to [`pstack-harness`](./pstack/skills/pstack-harness/SKILL.md), which now only points to the two adapters.
 - **`make-bot-ui`.** Upstream's version needs a Cursor automation. The port's wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack.
 - **`worktree-audit.sh`.** Upstream reads only Cursor transcripts. The port also reads Claude Code and Codex transcripts, including each worktree's own Claude Code project folder and JSON-escaped Windows paths.
@@ -92,6 +112,7 @@ The scripts under `pstack/skills/poteto-mode/scripts/` pass `bun test` on Window
     ├── .codex-plugin/plugin.json
     ├── agents/                       Claude Code subagents
     ├── codex/agents/                 Codex agent TOML, installed by setup-pstack
+    ├── hooks/                        the hook script, and one manifest per harness
     ├── skills/                       the skills
     └── docs/
         ├── harness/                  the Claude Code and Codex adapters

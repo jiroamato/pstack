@@ -23,5 +23,6 @@
 		"upstreamVersion": "0.15.46",
 		"upstreamCommit": "0b46ec399d55f2829e88822998f53b84944837d3",
 		"port": "Claude Code and Codex port by jiroamato"
-	}
+	},
+	"hooks": "./hooks/claude.json"
 }

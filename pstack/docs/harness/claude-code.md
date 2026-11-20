@@ -8,7 +8,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | --- | --- |
 | `Task` | `Agent` |
 | `AskQuestion` | `AskUserQuestion`. In `-p` mode it is absent, so ask in plain text. |
-| Open a todolist, or copy steps into the todolist tool | Use `TodoWrite` if the session offers it. Otherwise keep the list in your reply and update it at each phase. |
+| Open a todolist, or copy steps into the todolist tool | `TaskCreate` for each step, then `TaskUpdate` as each one starts and ends. Load them with `ToolSearch` when they are deferred. With no task tools, use `TodoWrite` if the session offers it. With neither, keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `Read` `<pstack>/skills/<name>/SKILL.md` and follow it. The `Skill` tool refuses most pstack skills. When you tell the user to type it, write `/pstack:<name>`. |
 | `Grep`, `Glob` | `Bash` with `rg` when the session has no `Grep` or `Glob`. |
 
@@ -25,7 +25,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | `environment: "local"` | Omit. |
 | `cloud_base_branch: <b>` | Tell the worker to check out `<b>` first. |
 | `run_in_background: true` | Omit. Subagents run in the background by default and notify you when they finish. |
-| `resume` | Spawn a new agent and paste the earlier result into its brief. |
+| `resume` | `SendMessage` to the agent's id or name, which keeps its context. Load it with `ToolSearch` when it is deferred. With no `SendMessage`, spawn a new agent and paste the earlier result into its brief. |
 | `file_attachments` | List the paths in the brief. |
 
 ## Models
@@ -76,9 +76,13 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 | `cursor-team-kit` skills: `deslop`, `control-ui`, `control-cli` | They ship with pstack. Read `<pstack>/skills/<name>/SKILL.md` and follow it, as for any pstack skill. |
 | Cursor's built-in `create-skill` | The `skill-creator` skill when the session lists it. Otherwise follow the Authoring a skill playbook and check the frontmatter and links by hand. |
 | The agent's store, "the root agent's store (path in the system prompt)" | `~/.pstack/store/<slug>/`, one folder per run or program, where `<slug>` names the work. Create it on first use. Workers on this machine can read it. |
+| `/loop`, `/loop until X`, `/loop 1h` | When a step tells you to drive work under `/loop`, keep the turn alive instead. Run the check in a background `Bash` call or with `Monitor`, and go on when it reports. For a wait that outlives the turn, use `ScheduleWakeup` or `CronCreate` when the session lists them. When you tell the user to type it, write `/loop <prompt>`, or `/goal <condition>` for "until X". |
 | `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
-| A Custom Mode, Option+Enter or Alt+Enter, keeping `/poteto-mode` on for the whole chat | A skill stays in context after one `/pstack:poteto-mode`. To apply it to every task, add one line to `CLAUDE.md`: "Apply the pstack:poteto-mode skill to any non-trivial task." Never start the session as `poteto-agent`. |
+| A Custom Mode, Option+Enter or Alt+Enter, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this. One `/pstack:poteto-mode` turns the mode on for the rest of the session. Each later prompt then arrives with a reminder that the mode is on, and after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the session opened. The user ends it with `/pstack:poteto-mode off`. Never start the session as `poteto-agent`. |
+| A playbook step that says to delegate, or to spawn an agent | Spawn it, however small the change. The `Agent` tool's own advice to do small work yourself is for a session with no playbook. |
 | `.cursor/worktrees/` | `.claude/worktrees/<name>/` for `isolation: "worktree"` agents. `git worktree list` is the source of truth. |
 | The `make-bot-ui` webhook routine and Grok Bot | This port's `make-bot-ui` wakes a Claude Code session over a channel. Follow it as written. No skip line. |
 | Transcript slugs on Windows | Every character other than a letter or digit becomes `-`, so `C:\Users\you\proj` is `C--Users-you-proj`. |
+| A different vendor, "never from the parent's vendor" | Every `Agent` model is Claude, so no seat is from another vendor. Treat `opus`, `sonnet`, `haiku`, and `fable` as the families, run the first entry from another family, and say the vendor check did not run. |
+| `setup-pstack`, task tools | Claude Code leaves `TaskCreate` and `TaskUpdate` out on its newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`. After the Write step, read `~/.claude/settings.json`. If `env.CLAUDE_CODE_ENABLE_TODO_TOOLS` is missing, add it with the value `"1"`, keep every other key, and tell the user it applies to new sessions. A copied install already set it. |
 | A copied install (`npx @jiroamato/pstack`) | `<pstack>/skills/` is the skills folder that holds this skill, such as `~/.claude/skills/`. `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it, such as `~/.claude/pstack/docs/`. Names are bare: `/poteto-mode`, `poteto-agent`, `comment-sicko`. |
