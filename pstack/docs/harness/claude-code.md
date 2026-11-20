@@ -44,6 +44,7 @@ Claude Code loads every `.md` file in `~/.claude/rules/` into each new session, 
 
 - Detect. The detected models are the `model` values that the `Agent` tool schema lists, each with an effort from its `effort` values. Write a real model as `<model> <effort>`, such as `opus xhigh`. The effort is the last token, so the budget step works as written.
 - Defaults. Map each default slug with the rows above: `claude-opus-5-5-xhigh-fast` is `opus xhigh`, `claude-opus-5-5-high-fast` is `opus high`, `claude-fable-5-2-high` is `fable high`, and `gemini-4-neon-xhigh` is `inherit-parent`.
+- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers. Write one as `<model> <effort>`, such as `gpt-6.2-sol xhigh`. The default for `gemini-4-neon-xhigh` is then the model that [T3 Code](#t3-code) gives it, not `inherit-parent`.
 - Write. Write `~/.claude/rules/pstack-models.md` with no frontmatter, then the comment lines, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `CLAUDE.md` or `AGENTS.md`.
 
 ## Paths
@@ -83,6 +84,13 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 | `.cursor/worktrees/` | `.claude/worktrees/<name>/` for `isolation: "worktree"` agents. `git worktree list` is the source of truth. |
 | The `make-bot-ui` webhook routine and Grok Bot | This port's `make-bot-ui` wakes a Claude Code session over a channel. Follow it as written. No skip line. |
 | Transcript slugs on Windows | Every character other than a letter or digit becomes `-`, so `C:\Users\you\proj` is `C--Users-you-proj`. |
-| A different vendor, "never from the parent's vendor" | Every `Agent` model is Claude, so no seat is from another vendor. Treat `opus`, `sonnet`, `haiku`, and `fable` as the families, run the first entry from another family, and say the vendor check did not run. |
+| A different vendor, "never from the parent's vendor" | Every `Agent` model is Claude, so no seat is from another vendor. Treat `opus`, `sonnet`, `haiku`, `fable`, and `mythos` as the families, run the first entry from another family, and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
 | `setup-pstack`, task tools | Claude Code leaves `TaskCreate` and `TaskUpdate` out on its newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`. After the Write step, read `~/.claude/settings.json`. If `env.CLAUDE_CODE_ENABLE_TODO_TOOLS` is missing, add it with the value `"1"`, keep every other key, and tell the user it applies to new sessions. A copied install already set it. |
 | A copied install (`npx @jiroamato/pstack`) | `<pstack>/skills/` is the skills folder that holds this skill, such as `~/.claude/skills/`. `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it, such as `~/.claude/pstack/docs/`. Names are bare: `/poteto-mode`, `poteto-agent`, `comment-sicko`. |
+
+## T3 Code
+
+When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
+
+- A `gemini-*` or `grok-*` slug that no provider can run takes the first model of the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
+- `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.
