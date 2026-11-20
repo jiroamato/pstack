@@ -4,11 +4,14 @@ A port of [poteto's pstack](https://github.com/cursor/plugins/tree/main/pstack) 
 
 The plugin lives in [`pstack/`](./pstack/). Its [README](./pstack/README.md) is the full guide. This file covers install and what the port changed.
 
+## Requirements
+
+- **[Node.js](https://nodejs.org) 20 or newer, on your `PATH`.** Required for both install methods. `npx` needs it, and the hooks that keep `poteto-mode` on run `node`. Without it a plugin install still loads the skills, but none of the hooks run.
+- **Claude Code or Codex.**
+
 ## Install
 
 Two ways. As a plugin, which each tool updates for you and namespaces on Claude Code (`/pstack:poteto-mode`). Or copied into a skills directory with npx, which puts the files in your project or home directory where you can read and edit them, with bare names (`/poteto-mode`).
-
-Both need [Node.js](https://nodejs.org) 20 or newer on your `PATH`. `npx` comes with it, and the hooks that keep `poteto-mode` on run `node`. A plugin install on a machine without Node still loads the skills, but none of the hooks run.
 
 ### With npx
 
