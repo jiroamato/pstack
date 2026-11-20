@@ -111,28 +111,6 @@ Resolve conflicts in the port-owned files above, give any new skill that names t
 
 The scripts under `pstack/skills/poteto-mode/scripts/` pass `bun test` on Windows 11 with Git Bash. `watch-pr` works against real GitHub PRs through `gh`. Upstream 0.15.46 runs `statechart` on native Windows itself, so the port no longer patches it. npm drops execute bits when the package is packed on Windows, so the installer marks every file that starts with `#!` executable again. The npm package leaves out the `statechart` test suite's 2.7 MB corpus.
 
-## Layout
-
-```text
-.
-├── .claude-plugin/marketplace.json   Claude Code marketplace entry -> ./pstack
-├── .agents/plugins/marketplace.json  Codex marketplace entry -> ./pstack
-├── package.json                      the npm package, @jiroamato/pstack
-├── bin/pstack.js                     the npx installer
-├── lib/                              its install logic and menu
-├── test/                             installer and plugin-tree tests, `npm test`
-└── pstack/                           the plugin, upstream's Claude Code build plus the port's files
-    ├── .claude-plugin/plugin.json
-    ├── .codex-plugin/plugin.json
-    ├── agents/                       Claude Code subagents
-    ├── codex/agents/                 Codex agent TOML, installed by setup-pstack
-    ├── hooks/                        the hook script, and one manifest per harness
-    ├── skills/                       the skills
-    └── docs/
-        ├── harness/                  the Claude Code and Codex adapters
-        └── guide/                    the pstack guide
-```
-
 ## License
 
 MIT. The pstack skills are copyright Lauren Tan (poteto), from [cursor/plugins](https://github.com/cursor/plugins). The bundled team-kit skills are copyright Cursor. This port keeps both licenses; see [NOTICE](./pstack/NOTICE) and [LICENSE-cursor-team-kit](./pstack/LICENSE-cursor-team-kit).
