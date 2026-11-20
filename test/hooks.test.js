@@ -294,6 +294,8 @@ for (const agent of ["claude", "codex"]) {
 			const { target } = install(options);
 			const ours = handlers(JSON.parse(fs.readFileSync(target.hooks.settings, "utf8")));
 			assert.equal(ours.filter((handler) => / restore( \d+)?$/.test(commandLine(handler))).length, restoreHooks(agent).length);
+			/** Codex shows this text as the hook's name where the user trusts it. Without it the name is "Unnamed hook". */
+			if (agent === "codex") assert.ok(ours.every((handler) => handler.statusMessage?.startsWith("pstack: ")));
 
 			const prompt = ours.find((handler) => commandLine(handler).endsWith(" prompt"));
 			const input = { session_id: "a", prompt: HARNESSES[agent].invocations[1] };

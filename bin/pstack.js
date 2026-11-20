@@ -91,8 +91,8 @@ Skills are not namespaced here, so type /poteto-mode, not /pstack:poteto-mode.`;
 
 function nextStepsCodex() {
 	return `
-Next, in a new Codex session:
-  /hooks               trust the pstack hooks once, and again after each update
+Next, start a new Codex session. It asks you to review the pstack hooks, now and after each
+update. Choose "Trust all and continue", or run /hooks later. Then:
   $setup-pstack        pick models once
   $poteto-mode <task>  start any rigorous task, and keep the mode on for the session
   $poteto-mode off     end the mode`;

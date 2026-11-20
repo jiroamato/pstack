@@ -37,7 +37,7 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack@pstack-plugins
 ```
 
-Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$pstack:setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$pstack:poteto-mode`. Drop the `pstack:` prefix after an npx install. In Codex, also run `/hooks` once and trust the pstack hooks, because Codex skips a hook until you trust it. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
+Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$pstack:setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$pstack:poteto-mode`. Drop the `pstack:` prefix after an npx install. Codex skips a hook until you trust it, so it asks you to review the pstack hooks the next time it starts. Choose "Trust all and continue", or run `/hooks` later. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
 
 Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name`. That works in the composer and, since Codex 0.171, in `codex exec`. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
 
@@ -50,7 +50,7 @@ In Cursor, a Custom Mode keeps `/poteto-mode` in context on every turn. Claude C
 - **Every subagent gets `worker.md`.** The hooks give its text to each agent the session starts, whether or not the brief names it.
 - **`off` ends it.** Type `/pstack:poteto-mode off` or `$pstack:poteto-mode off`, without the `pstack:` prefix after an npx install.
 
-The hooks run `node`, and they keep one small file per session in `~/.pstack/sessions/`. A plugin install loads them from the plugin. An npx install registers them in the settings file. Codex runs a hook only after you trust it in `/hooks`, and asks again after each pstack update. `codex exec` skips an untrusted hook without a message.
+The hooks run `node`, and they keep one small file per session in `~/.pstack/sessions/`. A plugin install loads them from the plugin. An npx install registers them in the settings file. Codex runs a hook only after you trust it, and asks again after each pstack update. Its review screen lists the four hooks by name, each starting with `pstack:`. `codex exec` skips an untrusted hook without a message.
 
 Three limits:
 
