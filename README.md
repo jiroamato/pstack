@@ -14,12 +14,12 @@ Two ways. As a plugin, which each tool updates for you and namespaces on Claude 
 npx @jiroamato/pstack install
 ```
 
-It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills and the two agents there. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
+It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills, the two agents, and a `pstack/` folder with the harness adapters and the guide there. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
 
 | agent | project | global |
 |---|---|---|
-| Claude Code | `.claude/skills/`, `.claude/agents/` | `~/.claude/skills/`, `~/.claude/agents/` |
-| Codex | `.agents/skills/`, `.codex/agents/` | `~/.agents/skills/`, `~/.codex/agents/` |
+| Claude Code | `.claude/skills/`, `.claude/agents/`, `.claude/pstack/` | `~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/pstack/` |
+| Codex | `.agents/skills/`, `.codex/agents/`, `.agents/pstack/` | `~/.agents/skills/`, `~/.codex/agents/`, `~/.agents/pstack/` |
 
 ### As a plugin
 
@@ -37,36 +37,45 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack
 ```
 
-Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$poteto-mode`. Drop the `pstack:` prefix after an npx install.
+Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$poteto-mode`. Drop the `pstack:` prefix after an npx install. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
 
 Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name` in the composer. In `codex exec` scripts that mention is not resolved, so pass the skill's `SKILL.md` path in the prompt instead. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
 
 ## What the port changed
 
-pstack's skills are written in the Agent Skills format, so they load on both harnesses as they are. What differed was everything the skills assumed about Cursor: how to spawn a subagent, how to pick a model per role, where transcripts live, how to loop, how to keep a mode on. The port routes all of that through one adapter skill, [`pstack-harness`](./pstack/skills/pstack-harness/SKILL.md), and the other skills reference its rows by name. One file to maintain when a harness changes.
+Upstream pstack now ships its own Claude Code build: a copy of the Cursor skills with one line at the top of each skill that names the Cursor primitives it uses. The line points to a Claude Code adapter, [`docs/harness/claude-code.md`](./pstack/docs/harness/claude-code.md), which maps each Cursor name, such as `Task`, a model slug, or a rule path, to its Claude Code equivalent. This port starts from that build, unchanged, and adds what upstream leaves out:
 
-- `pstack/.claude-plugin/plugin.json` and `pstack/.codex-plugin/plugin.json` are the two manifests. `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` at the repo root make the repo installable as a marketplace on each tool.
-- `pstack/agents/` holds the Claude Code subagents (`poteto-agent`, `comment-sicko`). `pstack/codex/agents/` holds the same two as Codex TOML, which `setup-pstack` installs into `~/.codex/agents/` because Codex plugins cannot ship agents.
-- `~/.pstack/models.md` replaces Cursor's always-applied model rule. It has one section per harness. `setup-pstack` writes it.
-- `~/.pstack/store/<slug>/` replaces Cursor's agent store and Project store, one directory per program or run. Orchestrate keeps its tracker there as `notes.md`.
-- Every skill that had `disable-model-invocation: true` also has an `agents/openai.yaml` with `allow_implicit_invocation: false`, so Codex treats it as user-invoked too.
-- [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) are bundled from Cursor's team kit and adapted for both harnesses. Code-writing workflows load `deslop`; web/IDE/Electron workflows load `control-ui`, and CLI/TUI workflows load `control-cli`. Project `verify-<app>` skills supply app-specific commands and selectors alongside those drivers. There is no separate `control` skill. They use available terminal/browser tools; no separate team-kit plugin is needed.
-- `make-bot-ui` lost its Cursor Grok Bot webhook. It now wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack. Cloud subagents became git worktrees.
-- [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own addition. It assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework, and reports what to improve, in what order, and what to leave alone. It is read-only and hands the fixes to `poteto-mode` and `correct`. See the [plugin README](./pstack/README.md#kiss).
+- **Codex.** [`docs/harness/codex.md`](./pstack/docs/harness/codex.md) is the same adapter for Codex, and every skill that names the Claude Code adapter also names it. `pstack/codex/agents/` holds `poteto-agent` and `comment-sicko` as Codex TOML, which `setup-pstack` installs into `~/.codex/agents/`, because Codex plugins cannot ship agents. Every skill with `disable-model-invocation: true` has an `agents/openai.yaml` with `allow_implicit_invocation: false`.
+- **Manifests and installer.** `pstack/.claude-plugin/plugin.json` and `pstack/.codex-plugin/plugin.json`, the two marketplace files at the repo root, and the npx installer. A copied install puts the adapters, the guide, and the plugin README in a `pstack/` folder next to the skills folder, such as `~/.claude/pstack/`, and rewrites each link so it still resolves.
+- **Rows the upstream adapter misses.** The "This port" table at the end of the Claude Code adapter covers the bundled team-kit skills, Cursor's `create-skill`, the agent store (`~/.pstack/store/<slug>/`), `/visualize`, Custom Modes, transcript paths on Windows, and copied installs.
+- **Agents.** Upstream's `poteto-agent.md` names a Cursor model slug and searches `~/.cursor/plugins/` for `poteto-mode`. The port's runs on the parent's model unless the spawn passes one, and reads `poteto-mode` from `${CLAUDE_PLUGIN_ROOT}`. `comment-sicko` is limited to read-only tools.
+- **Bundled skills.** [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) come from Cursor's team kit, which upstream assumes is installed. [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own: it assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework, and reports what to improve, in what order, and what to leave alone. It is synced verbatim from [jiroamato/kiss](https://github.com/jiroamato/kiss) and never edited here. It links to [`pstack-harness`](./pstack/skills/pstack-harness/SKILL.md), which now only points to the two adapters.
+- **`make-bot-ui`.** Upstream's version needs a Cursor automation. The port's wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack.
+- **`worktree-audit.sh`.** Upstream reads only Cursor transcripts. The port also reads Claude Code and Codex transcripts, including each worktree's own Claude Code project folder and JSON-escaped Windows paths.
+- **`watch-pr` test on Windows.** The fork-identity test fakes `gh` with a shell script on `PATH`. The port adds a `gh.cmd` fake and joins `PATH` with the platform's separator, so the real `gh` does not run instead.
 
-- `poteto-mode/scripts/worktree-audit.sh` finds the last chat in each worktree on Claude Code and Codex, on macOS, Linux, and Windows. Upstream reads only Cursor transcripts. The port also searches each worktree's own Claude Code project directory and matches the JSON-escaped Windows path. Expect conflicts in this file on an upstream sync.
+Upstream's Cursor-only `automations/benny` pack is not in its Claude Code build, so it is not here either.
 
-Upstream version this port tracks: 0.15.36.
+Upstream version this port tracks: 0.15.46 (`metadata.upstreamCommit` in `pstack/.claude-plugin/plugin.json`).
+
+### Syncing upstream
+
+Apply upstream's change to its Claude Code build since the commit this port tracks, as a three-way patch:
+
+```bash
+git fetch upstream
+old=$(node -p 'require("./pstack/.claude-plugin/plugin.json").metadata.upstreamCommit')
+git diff "$old" upstream/main -- harness/pstack/claude-code \
+  ':!harness/pstack/claude-code/plugin.json' ':!harness/pstack/claude-code/.claude-plugin' \
+  | git apply -3 -p4 --directory=pstack
+npm test
+```
+
+Resolve conflicts in the port-owned files above, give any new skill that names the Claude Code adapter the Codex line too (`npm test` fails until it does), add a row to both adapters for any new Cursor name, then set `upstreamVersion` and `upstreamCommit`.
 
 ### Windows
 
-The scripts under `pstack/skills/poteto-mode/scripts/` were tested on Windows 11 with Git Bash and Bun. `watch-pr` works against real GitHub PRs through `gh`. `worktree-audit.sh` works after the fix above.
-
-`bun test` passes on Windows after the port changes one upstream test. The `watch-pr` fork-identity test fakes `gh` with a shell script and prepends its directory to `PATH` with `:`, so on Windows the real `gh` ran instead of the fake. The port adds a `gh.cmd` fake next to the shell script and joins `PATH` with the platform's separator. Expect a conflict in `watch-pr/github.test.ts` on an upstream sync.
-
-`statechart` runs on Windows after changes the port adds to its scripts. Upstream stops TLC by killing its POSIX process group through `/bin/sh`. On Windows the port kills the process tree with `taskkill /T` after a check, and `janitor.ts` does the same and removes the command's folders when the command dies. The worker also gets `TEMP` and `TMP`, which Windows reads in place of `TMPDIR`. Java starts with `-Dline.separator=\n`, because the report reads TLC's output line by line and Java on Windows ends lines with CRLF. With those changes, the command produces upstream's committed chart and report byte for byte for all 33 models in its test corpus, on Windows 11 with Node 24 and Temurin 25, and for a sample of them on Bun and Deno. Killing the command stops TLC and removes its folders. Killing the command's whole process tree also stops TLC, but leaves its folders behind, because Windows cannot move the janitor out of the tree. Upstream's `statechart` test suite does not run on Windows, because it replaces Java with a `#!/usr/bin/env node` script. On Linux it gives the same results with the port's changes as without them. Expect conflicts in `run.ts` and `statechart.ts` on an upstream sync. The npm package leaves out the suite's 2.7 MB corpus.
-
-npm drops execute bits when the package is packed on Windows, so the installer marks every file that starts with `#!` executable again.
+The scripts under `pstack/skills/poteto-mode/scripts/` pass `bun test` on Windows 11 with Git Bash. `watch-pr` works against real GitHub PRs through `gh`. Upstream 0.15.46 runs `statechart` on native Windows itself, so the port no longer patches it. npm drops execute bits when the package is packed on Windows, so the installer marks every file that starts with `#!` executable again. The npm package leaves out the `statechart` test suite's 2.7 MB corpus.
 
 ## Layout
 
@@ -77,15 +86,16 @@ npm drops execute bits when the package is packed on Windows, so the installer m
 ├── package.json                      the npm package, @jiroamato/pstack
 ├── bin/pstack.js                     the npx installer
 ├── lib/                              its install logic and menu
-├── test/                             its tests, `npm test`
-└── pstack/                           the plugin
+├── test/                             installer and plugin-tree tests, `npm test`
+└── pstack/                           the plugin, upstream's Claude Code build plus the port's files
     ├── .claude-plugin/plugin.json
     ├── .codex-plugin/plugin.json
     ├── agents/                       Claude Code subagents
     ├── codex/agents/                 Codex agent TOML, installed by setup-pstack
-    ├── skills/                       the skills, plus pstack-harness
-    ├── docs/guide/                   the pstack guide
-    └── automations/benny/            dormant automation pack
+    ├── skills/                       the skills
+    └── docs/
+        ├── harness/                  the Claude Code and Codex adapters
+        └── guide/                    the pstack guide
 ```
 
 ## License

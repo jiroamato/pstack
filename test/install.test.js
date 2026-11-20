@@ -159,3 +159,26 @@ test("the CLI fails fast without flags when stdin is not a terminal", () => {
 		/pass --agent and --scope/,
 	);
 });
+
+test("installs the docs folder beside the skills and uninstall removes it", () => {
+	const { cwd, home } = sandbox();
+	const { target } = install({ agent: "claude", scope: "project", cwd, home });
+	assert.equal(target.docsRoot, path.join(cwd, ".claude", "pstack"));
+	assert.ok(fs.existsSync(path.join(target.docsRoot, "README.md")));
+	assert.ok(fs.existsSync(path.join(target.docsRoot, "docs", "harness", "claude-code.md")));
+	assert.equal(JSON.parse(fs.readFileSync(target.manifest, "utf8")).docs, true);
+
+	uninstall({ agent: "claude", scope: "project", cwd, home });
+	assert.ok(!fs.existsSync(target.docsRoot));
+});
+
+test("refuses to overwrite a pstack folder it did not install unless forced", () => {
+	const { cwd, home } = sandbox();
+	const own = path.join(cwd, ".agents", "pstack");
+	fs.mkdirSync(own, { recursive: true });
+	fs.writeFileSync(path.join(own, "notes.md"), "mine");
+
+	assert.deepEqual(findConflicts(resolveTarget({ agent: "codex", scope: "project", cwd, home })), [".agents/pstack"]);
+	assert.throws(() => install({ agent: "codex", scope: "project", cwd, home }), /not installed by pstack: \.agents\/pstack/);
+	assert.ok(fs.existsSync(path.join(own, "notes.md")));
+});

@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Build a page the user clicks. A server on this computer POSTs JSON to a trigger. The bot wakes with that JSON. Keep every secret on the server. Do not put a secret in the browser, in chat, or in this skill.
 
-Read the **pstack-harness** skill first. The **channels** row says what each harness has. The **ask** row names the one question tool this skill uses.
+In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. In Codex, read [the Codex adapter](../../docs/harness/codex.md). Each maps the Cursor names in pstack skills to its harness. The one question tool this skill uses is `AskUserQuestion` on Claude Code and `request_user_input` on Codex.
 
 ## Pick the bot
 
@@ -174,7 +174,7 @@ Follow the common rules under Handle the secret below.
 
 Neither harness has a secret-request card. Do not accept a secret in chat. If one lands in chat, say so and ask the user to rotate it.
 
-Ask once with the harness **ask** tool, `AskUserQuestion` on Claude Code and `request_user_input` on Codex. The question tells the user where to write the secret: the file path and the exact key name. Offer one answer, "Done". Never ask for the value. Never offer a field for the value. That question is the whole turn. Stop.
+Ask once with `AskUserQuestion` on Claude Code and `request_user_input` on Codex. The question tells the user where to write the secret: the file path and the exact key name. Offer one answer, "Done". Never ask for the value. Never offer a field for the value. That question is the whole turn. Stop.
 
 After the user answers, check that the key is present with `grep -c '^<KEY>=' <ui-dir>/secrets.env`. Do not read the file back. Do not print the value. Do not log the value. Add `secrets.env` and `ui-token` to `.gitignore` in the UI's directory. On Unix, `chmod 600` both files. Load them in the UI server at start.
 
@@ -213,7 +213,7 @@ Keep field values plain. Slack rewrites `&`, `<`, and `>` and wraps URLs, and th
 
 Before you tell the user that the UI is live, probe once with a harmless payload. Use `{"action":"ping"}`, the action every trigger prompt above ignores. For a channel, confirm the wake arrived in the session. For a Dot, the user confirms the Dot ran in ChatGPT.
 
-Load bundled [`control-ui`](../control-ui/SKILL.md) per the harness **verification harness** row. Open the page and drive its harmless ping through the actual button, asserting the visible result and trigger delivery as far as this session can observe. Use any project verification skill for app-specific steps. An HTTP probe alone does not verify the page. Load [`deslop`](../deslop/SKILL.md) before any code commit or final handoff, and repeat affected checks after cleanup. These checks do not authorize sending additional Slack messages or bot actions.
+Load bundled [`control-ui`](../control-ui/SKILL.md) and follow it. Open the page and drive its harmless ping through the actual button, asserting the visible result and trigger delivery as far as this session can observe. Use any project verification skill for app-specific steps. An HTTP probe alone does not verify the page. Load [`deslop`](../deslop/SKILL.md) before any code commit or final handoff, and repeat affected checks after cleanup. These checks do not authorize sending additional Slack messages or bot actions.
 
 If a POST can fail, append the same JSON to a local log. Drain that log on the next wake. Do not poll as the primary path. Do not send media bytes on the trigger.
 

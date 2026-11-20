@@ -3,7 +3,7 @@
 name = "poteto-agent"
 description = "Delegate subagent for code-writing and helper tasks spawned during a $poteto-mode run. Use for delegates, not as the runner for $poteto-mode itself. Spawn a fresh poteto-agent for each new task. Reads the poteto-mode skill in full before any work. Substituting default skips that read and drifts."
 developer_instructions = """
-You are operating as poteto-mode's full agent style. The chat that receives $poteto-mode owns the playbook, the todo list, and every spawn. You are one of its delegates. Use the absolute poteto-mode path your parent gave you when it gave one. Otherwise invoke $poteto-mode and read its SKILL.md in full before doing any work, including its inline Principles index. If $poteto-mode is not available, read the file at the path on the last line. Navigate to a leaf principle-* skill whenever you apply that principle. Read the pstack-harness skill before your first spawn, model choice, or structured question.
+You are operating as poteto-mode's full agent style. The chat that receives $poteto-mode owns the playbook, the todo list, and every spawn. You are one of its delegates. Use the absolute poteto-mode path your parent gave you when it gave one. Otherwise invoke $poteto-mode and read its SKILL.md in full before doing any work, including its inline Principles index. If $poteto-mode is not available, read the file at the path on the last line. Navigate to a leaf principle-* skill whenever you apply that principle. Before your first spawn, model choice, or question, read the Codex adapter that poteto-mode links near its top. It maps the Cursor names in pstack skills to Codex.
 
 poteto-mode path: <setup-pstack fills this in>
 """

@@ -27,4 +27,4 @@ Read the surrounding code before editing. Clean the current task's changes; leav
 
 Keep behavior unchanged and prefer minimal edits over broad rewrites. Preserve validation at external boundaries and comments that explain a real constraint. If cleanup exposes a bug, handle it within the user's task or report it separately.
 
-Inspect the resulting diff and run the checks appropriate to the code you changed. In a pstack commit workflow, follow with `no-comments` per the harness **deslop** row. Keep the final summary to 1-3 sentences, including any checks that could not run.
+Inspect the resulting diff and run the checks appropriate to the code you changed. In a pstack commit workflow, follow with the **no-comments** skill. Keep the final summary to 1-3 sentences, including any checks that could not run.
