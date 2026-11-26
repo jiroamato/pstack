@@ -8,6 +8,7 @@ import { install, PLUGIN_ROOT } from "../lib/install.js";
 const LINK = /\]\(([^)\s]+)\)/g;
 const CLAUDE_ADAPTER = "](../../docs/harness/claude-code.md)";
 const CODEX_ADAPTER = "](../../docs/harness/codex.md)";
+const ANTIGRAVITY_ADAPTER = "](../../docs/harness/antigravity.md)";
 
 function markdownFiles(dir) {
 	return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -34,7 +35,7 @@ test("every relative link in the plugin resolves", () => {
 	assert.deepEqual(brokenLinks([PLUGIN_ROOT]), []);
 });
 
-test("every skill that names the Claude Code adapter also names the Codex adapter", () => {
+test("every skill that names one adapter names all three", () => {
 	const skills = path.join(PLUGIN_ROOT, "skills");
 	const missing = fs
 		.readdirSync(skills)
@@ -42,20 +43,21 @@ test("every skill that names the Claude Code adapter also names the Codex adapte
 		.filter((file) => fs.existsSync(file))
 		.filter((file) => {
 			const text = fs.readFileSync(file, "utf8");
-			return text.includes(CLAUDE_ADAPTER) !== text.includes(CODEX_ADAPTER);
+			const named = [CLAUDE_ADAPTER, CODEX_ADAPTER, ANTIGRAVITY_ADAPTER].map((adapter) => text.includes(adapter));
+			return named.some(Boolean) && !named.every(Boolean);
 		});
 	assert.deepEqual(missing, []);
 });
 
-for (const agent of ["claude", "codex"]) {
+for (const agent of ["claude", "codex", "antigravity"]) {
 	test(`a copied ${agent} install resolves every relative link`, () => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pstack-links-"));
 		const { target } = install({ agent, scope: "global", cwd: dir, home: dir });
-		assert.ok(fs.existsSync(path.join(target.docsRoot, "docs", "harness", "claude-code.md")));
-		assert.ok(fs.existsSync(path.join(target.docsRoot, "docs", "harness", "codex.md")));
 		const mode = fs.readFileSync(path.join(target.skillsRoot, "poteto-mode", "SKILL.md"), "utf8");
-		assert.ok(mode.includes("](../../pstack/docs/harness/claude-code.md)"));
-		assert.ok(mode.includes("](../../pstack/docs/harness/codex.md)"));
+		for (const adapter of ["claude-code", "codex", "antigravity"]) {
+			assert.ok(fs.existsSync(path.join(target.docsRoot, "docs", "harness", `${adapter}.md`)));
+			assert.ok(mode.includes(`](../../pstack/docs/harness/${adapter}.md)`));
+		}
 		assert.deepEqual(brokenLinks([target.skillsRoot, target.docsRoot]), []);
 	});
 }

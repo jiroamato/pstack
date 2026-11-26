@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Build a page the user clicks. A server on this computer POSTs JSON to a trigger. The bot wakes with that JSON. Keep every secret on the server. Do not put a secret in the browser, in chat, or in this skill.
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. In Codex, read [the Codex adapter](../../docs/harness/codex.md). Each maps the Cursor names in pstack skills to its harness. The one question tool this skill uses is `AskUserQuestion` on Claude Code and `request_user_input` on Codex.
+In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. In Codex, read [the Codex adapter](../../docs/harness/codex.md). In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md). Each maps the Cursor names in pstack skills to its harness. The one question tool this skill uses is `AskUserQuestion` on Claude Code, `request_user_input` on Codex, and `ask_question` on Antigravity.
 
 ## Pick the bot
 

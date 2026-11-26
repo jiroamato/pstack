@@ -1,0 +1,96 @@
+# pstack in Antigravity
+
+pstack skills use Cursor names. In Antigravity, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`, which is `~/.gemini/config/plugins/pstack/` in a plugin install. In a copied install (`npx @jiroamato/pstack`), `<pstack>/skills/` is the skills folder that holds the skill, such as `~/.gemini/config/skills/` or `.agents/skills/`, and `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it. `~/.gemini` means `$GEMINI_HOME` when that variable is set, as it is in T3 Code. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
+
+## Tools
+
+| Cursor | Antigravity |
+| --- | --- |
+| `Task` | `invoke_subagent`. Each call starts one subagent from its `Prompt`, without your history. Subagents run in the background, and each reports back with `send_message` when it finishes. Start several in one turn to run them in parallel. |
+| `AskQuestion` | `ask_question`. When the session has none, ask in plain text, or under an autonomy grant make the call and say what you chose. |
+| Open a todolist, or copy steps into the todolist tool | `update_steps`, one entry per step, and set each step's status as it starts and ends. With no `update_steps`, keep the list in your reply and update it at each phase. |
+| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation`, so they are not in your skill list. When you tell the user to type it, write `/<name>`. Antigravity names a plugin skill without the plugin. |
+| `Grep`, `Glob` | `run_command` with `rg` when the session has no search tool. |
+| `cursor-team-kit` skills: `deslop`, `control-ui`, `control-cli` | They ship with pstack. Read `<pstack>/skills/<name>/SKILL.md` and follow it. |
+| Cursor's built-in `create-skill` | Follow the Authoring a skill playbook, and check the frontmatter and links by hand. Antigravity's built-in `agy-customizations` skill documents the skill format. |
+
+## Subagent fields
+
+| Cursor | Antigravity |
+| --- | --- |
+| Every spawn | `invoke_subagent` with `TypeName`, `Role`, and `Prompt`. `Role` is a two to five word job title that tells parallel agents apart. |
+| `subagent_type: generalPurpose` | `TypeName: "self"`, a copy of you with your tools and none of your history. |
+| `poteto-agent`, `comment-sicko` | `TypeName: "poteto-agent"`, `TypeName: "comment-sicko"`. The plugin and a copied install both ship them. |
+| The `model:` line in `poteto-agent`'s file | It is `inherit`. Pass `Model` on each spawn, mapped with the Models table. |
+| `readonly: true` | `TypeName: "research"`. It keeps `run_command`, so the brief also says "do not edit files", and you check `git status` afterward. |
+| `readonly: false` | `TypeName: "self"`. |
+| `environment: "cloud"` | `Workspace: "branch"`, an isolated copy of the workspace. Name the branch or commit the worker checks out. |
+| `environment: "local"` | Omit `Workspace`. |
+| `cloud_base_branch: <b>` | Tell the worker to check out `<b>` first. |
+| `run_in_background: true` | Omit. Every subagent runs in the background. |
+| `resume` | `send_message` to the subagent's conversation id. It wakes an idle subagent with its context intact. `manage_subagents` lists and stops subagents. |
+| `file_attachments` | List the paths in the brief. |
+
+## Models
+
+| Cursor | Antigravity |
+| --- | --- |
+| A `claude-*`, `gpt-*`, or `grok-*` slug | `invoke_subagent` takes a tier, not a model name. Omit `Model` so the agent runs on the session model, and say so. In T3 Code another provider can run it. See [T3 Code](#t3-code). |
+| A `gemini-*` slug | Omit `Model` when the session runs that model. Otherwise pass `Model: "pro"`, Antigravity's larger Gemini tier, and say which model ran. |
+| The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | Drop it. `invoke_subagent` takes no effort, and a subagent runs at its tier's own. |
+| `auto` or `inherit-parent` | Omit `Model`, which means `inherit`. |
+| A role value `pro`, `flash`, or `flash_lite` | `Model` with that value. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md`. Antigravity rereads it before every turn, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
+| "A different vendor", "never from the parent's vendor" | Families go by model name. `pro`, `flash`, and `flash_lite` run Gemini models, so when the session model is not Gemini, a `pro` seat is from another vendor. When it is Gemini, treat the session model, `pro`, and `flash` as the families, run the first entry from another family, and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
+
+## setup-pstack
+
+Antigravity rereads every rule in `~/.gemini/config/rules/` before each turn, so `setup-pstack` writes its rule there. Follow its steps with these changes:
+
+- Detect. The detected models are the `Model` values that the `invoke_subagent` schema lists: `pro`, `flash`, and `flash_lite`. They take no effort, so write each without one, and the budget step leaves them as they are.
+- Defaults. Map each default slug with the Models rows: a `claude-*` default is `inherit-parent`, and `gemini-4-neon-xhigh` is `pro`.
+- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers. Write one as `<model> <effort>`, such as `claude-opus-5-5 xhigh`. A default slug keeps its own model when a provider can run it.
+- Write. Write `~/.gemini/config/rules/pstack-models.md`. Open it with this frontmatter in place of Cursor's, then the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `AGENTS.md` or `GEMINI.md`.
+
+  ```
+  ---
+  trigger: always_on
+  description: pstack per-role model choices (overrides skill defaults)
+  ---
+  ```
+
+- Agents. The plugin ships `poteto-agent` and `comment-sicko`, and a copied install put them in `.agents/agents/` or `~/.gemini/config/agents/`, so there is nothing to copy.
+
+## Paths
+
+| Cursor | Antigravity |
+| --- | --- |
+| `.cursor/skills/`, `~/.cursor/skills/` | `.agents/skills/`, `~/.gemini/config/skills/`. Antigravity also reads `~/.agents/skills/`. |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.gemini/config/plugins/`, `.antigravity-plugin/plugin.json` |
+| `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md` or `GEMINI.md`, or a `rules/*.md` file with `trigger: always_on` in `.agents/` or `~/.gemini/config/`. Antigravity never reads `.mdc` files. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. Read the local copy and never fetch it. Give the user the URL when they need a link. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | `~/.gemini/antigravity-cli/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` for the CLI, with `antigravity/` in place of `antigravity-cli/` for the app and `antigravity-ide/` for the IDE. T3 Code keeps them under `antigravity-acp/` in its own Antigravity folder. Each line is one step with a `type`, such as `USER_INPUT` or `PLANNER_RESPONSE`, and `transcript_full.jsonl` beside it holds what the compact file truncates. To find this workspace's conversations, search the transcripts for its path. |
+| `.cursor/worktrees/` | `git worktree list` is the source of truth. A `Workspace: "branch"` subagent works in its own copy. |
+| The agent's store, "the root agent's store (path in the system prompt)" | `~/.pstack/store/<slug>/`, one folder per run or program, where `<slug>` names the work. Create it on first use. |
+
+## Cursor-only features
+
+Antigravity has no Cursor Automations, Bugbot, Cursor cloud agents, or built-in PR tool. When a step needs one, put one line in your reply, `Skipped in Antigravity: <step>. <reason>.`, then go on to the next step. Do not stop, ask, or retry. When a later step needs what the skipped step made, such as a URL or a key, leave a placeholder and name it in the line.
+
+| Cursor | Antigravity |
+| --- | --- |
+| Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. |
+| Bugbot | Bugbot comments on a GitHub PR are ordinary review threads, so triage them with the forge command that the step gives. Skip a step that starts, waits for, or configures Bugbot when the PR has no Bugbot check or comment. |
+| Cursor cloud agents | `environment: "cloud"` maps to `Workspace: "branch"`, as in Subagent fields. Skip a step that needs the cloud agent itself. |
+| A built-in PR tool | Use the forge command that the step gives, such as `gh pr create`. That is not a skip, so write no line. |
+| `/loop`, `/loop until X`, `/loop 1h` | When a step tells you to drive work under `/loop`, keep the turn alive instead. Poll with `run_command`, or set a timer with `schedule` and go on when it fires. When you tell the user to type it, write `/goal <condition>` for "until X", and `/schedule` for a repeat. |
+| `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
+| A Custom Mode, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this. One `/poteto-mode` turns the mode on for the rest of the conversation. Each later prompt then arrives with a reminder that the mode is on, after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the conversation opened, and each `invoke_subagent` prompt starts with `worker.md`. The user ends it with `/poteto-mode off`. Never start a conversation as `poteto-agent`. |
+| A playbook step that says to delegate, or to spawn an agent | Spawn it, however small the change. |
+
+## T3 Code
+
+When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
+
+- A `gemini-*` or `grok-*` slug that no provider can run takes the first model of the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
+- `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.

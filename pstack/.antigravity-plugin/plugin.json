@@ -1,0 +1,16 @@
+{
+	"$schema": "https://antigravity.google/schemas/v1/plugin.json",
+	"name": "pstack",
+	"displayName": "pstack",
+	"version": "0.23.0",
+	"description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+	"logo": "assets/logo.png",
+	"suggestedPrompts": ["/poteto-mode fix this bug. Reproduce it first, then fix and verify."],
+	"author": {
+		"name": "Lauren Tan"
+	},
+	"homepage": "https://github.com/jiroamato/pstack",
+	"repository": "https://github.com/jiroamato/pstack",
+	"license": "MIT",
+	"keywords": ["pstack", "poteto-mode", "workflow", "principles", "agent-style", "subagents", "unslop"]
+}

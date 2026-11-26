@@ -5,7 +5,7 @@ import path from "node:path";
 import { listSkills, PLUGIN_ROOT } from "../lib/install.js";
 
 const SKILLS = path.join(PLUGIN_ROOT, "skills");
-const ADAPTERS = ["claude-code", "codex"];
+const ADAPTERS = ["claude-code", "codex", "antigravity"];
 const PORT_OWNED = new Set(["kiss", "pstack-harness", "make-bot-ui", "deslop", "control-ui", "control-cli"]);
 
 /**
@@ -84,16 +84,16 @@ for (const name of ADAPTERS) {
 	});
 }
 
-test("both adapters have the same T3 Code section", () => {
-	const [claude, codex] = ADAPTERS.map((name) => {
+test("every adapter has the same T3 Code section", () => {
+	const [claude, ...others] = ADAPTERS.map((name) => {
 		const adapter = fs.readFileSync(path.join(PLUGIN_ROOT, "docs", "harness", `${name}.md`), "utf8");
 		return adapter.split(/^## /m).find((part) => part.startsWith("T3 Code\n"));
 	});
 	assert.match(claude ?? "", /`gemini-\*`/);
-	assert.equal(codex, claude);
+	for (const other of others) assert.equal(other, claude);
 });
 
-test("every skill that uses a Cursor name links both adapters", () => {
+test("every skill that uses a Cursor name links every adapter", () => {
 	const used = new Set([...cursorNamesBySkill().values()].flat());
 	const unlinked = [...used].filter((skill) => {
 		const text = fs.readFileSync(path.join(SKILLS, skill, "SKILL.md"), "utf8");
