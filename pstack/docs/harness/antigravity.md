@@ -21,7 +21,7 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 | Every spawn | `invoke_subagent` with `TypeName`, `Role`, and `Prompt`. `Role` is a two to five word job title that tells parallel agents apart. |
 | `subagent_type: generalPurpose` | `TypeName: "self"`, a copy of you with your tools and none of your history. |
 | `poteto-agent`, `comment-sicko` | `TypeName: "poteto-agent"`, `TypeName: "comment-sicko"`. The plugin and a copied install both ship them. |
-| The `model:` line in `poteto-agent`'s file | It is `inherit`. Pass `Model` on each spawn, mapped with the Models table. |
+| The `model:` line in `poteto-agent`'s file | It is `inherit`. Omit `Model` on each spawn, as the Models table says. |
 | `readonly: true` | `TypeName: "research"`. It keeps `run_command`, so the brief also says "do not edit files", and you check `git status` afterward. |
 | `readonly: false` | `TypeName: "self"`. |
 | `environment: "cloud"` | `Workspace: "branch"`, an isolated copy of the workspace. Name the branch or commit the worker checks out. |
@@ -35,21 +35,20 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 
 | Cursor | Antigravity |
 | --- | --- |
-| A `claude-*`, `gpt-*`, or `grok-*` slug | `invoke_subagent` takes a tier, not a model name. Omit `Model` so the agent runs on the session model, and say so. In T3 Code another provider can run it. See [T3 Code](#t3-code). |
-| A `gemini-*` slug | Omit `Model` when the session runs that model. Otherwise pass `Model: "pro"`, Antigravity's larger Gemini tier, and say which model ran. |
-| The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | Drop it. `invoke_subagent` takes no effort, and a subagent runs at its tier's own. |
+| A `claude-*`, `gpt-*`, or `grok-*` slug | `invoke_subagent` takes no model name. Omit `Model` so the agent runs on the session model, and say so. In T3 Code another provider can run it. See [T3 Code](#t3-code). |
+| A `gemini-*` slug | pstack uses one Gemini model, Gemini 4 Neon, and expects the session to run on it, as an Antigravity Ultra session can. Omit `Model` so the agent runs on the session model. When the session runs another model, say which model ran. Never pass `pro`, `flash`, or `flash_lite`. Antigravity's server picks the Gemini model behind each tier. |
+| The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | Drop it. `invoke_subagent` takes no effort. |
 | `auto` or `inherit-parent` | Omit `Model`, which means `inherit`. |
-| A role value `pro`, `flash`, or `flash_lite` | `Model` with that value. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md`. Antigravity rereads it before every turn, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
-| "A different vendor", "never from the parent's vendor" | Families go by model name. `pro`, `flash`, and `flash_lite` run Gemini models, so when the session model is not Gemini, a `pro` seat is from another vendor. When it is Gemini, treat the session model, `pro`, and `flash` as the families, run the first entry from another family, and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
+| "A different vendor", "never from the parent's vendor" | Every seat runs on the session model, so no seat is from another vendor. Run the judge on the session model and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
 
 ## setup-pstack
 
 Antigravity rereads every rule in `~/.gemini/config/rules/` before each turn, so `setup-pstack` writes its rule there. Follow its steps with these changes:
 
-- Detect. The detected models are the `Model` values that the `invoke_subagent` schema lists: `pro`, `flash`, and `flash_lite`. They take no effort, so write each without one, and the budget step leaves them as they are.
-- Defaults. Map each default slug with the Models rows: a `claude-*` default is `inherit-parent`, and `gemini-4-neon-xhigh` is `pro`.
-- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers. Write one as `<model> <effort>`, such as `claude-opus-5-5 xhigh`. A default slug keeps its own model when a provider can run it.
+- Detect. `invoke_subagent` takes no model name, so every role runs on the session model. The detected model is `gemini-4-neon`, at `low`, `medium`, `high`, or `xhigh`. Write it as `gemini-4-neon <effort>`. The effort is the last token, so the budget step works as written.
+- Defaults. Map each default slug with the Models rows: a `claude-*` default is `inherit-parent`, and `gemini-4-neon-xhigh` is `gemini-4-neon xhigh`.
+- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers, except Gemini models other than `gemini-4-neon`. Write one as `<model> <effort>`, such as `claude-opus-5-5 xhigh`. A default slug keeps its own model when a provider can run it.
 - Write. Write `~/.gemini/config/rules/pstack-models.md`. Open it with this frontmatter in place of Cursor's, then the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `AGENTS.md` or `GEMINI.md`.
 
   ```
@@ -92,5 +91,6 @@ Antigravity has no Cursor Automations, Bugbot, Cursor cloud agents, or built-in 
 
 When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
 
-- A `gemini-*` or `grok-*` slug that no provider can run takes the first model of the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
+- pstack uses one Gemini model, `gemini-4-neon`. A `gemini-*` slug runs on it at the slug's effort, and never on another Gemini model.
+- When no provider can run `gemini-4-neon`, a `gemini-*` slug, and a `grok-*` slug that no provider can run, take the first model that is not Gemini from the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
 - `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.

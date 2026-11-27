@@ -44,7 +44,7 @@ Claude Code loads every `.md` file in `~/.claude/rules/` into each new session, 
 
 - Detect. The detected models are the `model` values that the `Agent` tool schema lists, each with an effort from its `effort` values. Write a real model as `<model> <effort>`, such as `opus xhigh`. The effort is the last token, so the budget step works as written.
 - Defaults. Map each default slug with the rows above: `claude-opus-5-5-xhigh-fast` is `opus xhigh`, `claude-opus-5-5-high-fast` is `opus high`, `claude-fable-5-2-high` is `fable high`, and `gemini-4-neon-xhigh` is `inherit-parent`.
-- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers. Write one as `<model> <effort>`, such as `gpt-6.2-sol xhigh`. The default for `gemini-4-neon-xhigh` is then the model that [T3 Code](#t3-code) gives it, not `inherit-parent`.
+- T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers, except Gemini models other than `gemini-4-neon`. Write one as `<model> <effort>`, such as `gpt-6.2-sol xhigh`. The default for `gemini-4-neon-xhigh` is then the model that [T3 Code](#t3-code) gives it, not `inherit-parent`.
 - Write. Write `~/.claude/rules/pstack-models.md` with no frontmatter, then the comment lines, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `CLAUDE.md` or `AGENTS.md`.
 
 ## Paths
@@ -92,5 +92,6 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 
 When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
 
-- A `gemini-*` or `grok-*` slug that no provider can run takes the first model of the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
+- pstack uses one Gemini model, `gemini-4-neon`. A `gemini-*` slug runs on it at the slug's effort, and never on another Gemini model.
+- When no provider can run `gemini-4-neon`, a `gemini-*` slug, and a `grok-*` slug that no provider can run, take the first model that is not Gemini from the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
 - `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.

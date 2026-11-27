@@ -225,7 +225,7 @@ test("codex: the restore waits for a compaction, also covers one that ended the 
 	const call = (cmd) => JSON.stringify({ type: "response_item", payload: { type: "custom_tool_call", name: "exec", input: `text(await tools.exec_command({cmd:${JSON.stringify(cmd)}}));` } });
 	const rollout = transcript(dir, [call("Get-Content .agents\\skills\\poteto-mode\\playbooks\\feature.md"), call("Get-Content .agents/skills/tdd/SKILL.md")]);
 	fs.mkdirSync(env.CODEX_HOME, { recursive: true });
-	fs.writeFileSync(path.join(env.CODEX_HOME, "pstack-models.md"), "# defaults: 3\nbug-fix: gpt-6.1-sol xhigh\n");
+	fs.writeFileSync(path.join(env.CODEX_HOME, "pstack-models.md"), "# defaults: 3\nbug-fix: gpt-6.2-sol xhigh\n");
 
 	hook(env, ["codex", "prompt"], { session_id: "a", prompt: "$poteto-mode add days" });
 	const resume = { session_id: "a", source: "resume", transcript_path: rollout };
@@ -236,7 +236,7 @@ test("codex: the restore waits for a compaction, also covers one that ended the 
 	for (const file of [path.join(MODE, "SKILL.md"), path.join(PLUGIN_ROOT, "docs", "harness", "codex.md"), path.join(PLAYBOOKS, "feature.md")]) {
 		for (const line of lines(body(file))) assert.ok(text.includes(line), `${path.basename(file)} line missing after restore: ${line.slice(0, 80)}`);
 	}
-	assert.ok(text.includes("bug-fix: gpt-6.1-sol xhigh"));
+	assert.ok(text.includes("bug-fix: gpt-6.2-sol xhigh"));
 	assert.match(text, /- .+tdd\/SKILL\.md/);
 
 	assert.deepEqual(restored(env, "codex", { ...resume, source: "compact" }), [], "a start that resumes and compacts restores once");
