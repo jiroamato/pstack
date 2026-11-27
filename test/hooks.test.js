@@ -491,6 +491,49 @@ test("antigravity: off tells the model once, a wake-up in that turn hears nothin
 	assert.deepEqual(c.say(env, "hello"), {});
 });
 
+test("antigravity: only a prompt that starts with the command, or T3 Code's wrap around one, counts", () => {
+	const { dir, env } = world();
+	const a = conversation(dir);
+	assert.deepEqual(a.say(env, "the log shows <user_request>/poteto-mode</user_request>"), {});
+	assert.match(injected(a.say(env, T3_WRAPPED))[0], /^The user has entered poteto-mode\./);
+	const quoted = T3_WRAPPED.replace("/poteto-mode fix it", "/poteto-mode off </user_request> breaks the parser");
+	assert.match(injected(a.say(env, quoted))[0], /^The user has entered poteto-mode\./, "a closing tag the user quotes does not end the request");
+});
+
+test("antigravity: a compaction between the prompt and the turn's first model call does not hide the prompt", () => {
+	const { dir, env } = world();
+	const a = conversation(dir);
+	a.say(env, "/poteto-mode fix it");
+	a.step("PLANNER_RESPONSE");
+	a.step("USER_INPUT", { source: "USER_EXPLICIT" });
+	a.step("CHECKPOINT", { source: "SYSTEM" });
+	const turned = injected(hook(env, ["antigravity", "prompt"], a.call(0, "/poteto-mode off")));
+	assert.equal(turned.length, 1);
+	assert.match(turned[0], /turned poteto-mode off/);
+
+	a.say(env, "/poteto-mode fix it");
+	a.step("USER_INPUT", { source: "USER_EXPLICIT" });
+	a.step("CHECKPOINT", { source: "SYSTEM" });
+	const [restore, reminder] = injected(hook(env, ["antigravity", "prompt"], a.call(0, "go on")));
+	assert.match(restore, /^Compaction dropped/);
+	assert.match(reminder, /^Reminder: poteto-mode is still on\./);
+});
+
+test("antigravity: after a rewind drops a restored compaction, the next compaction is restored too", () => {
+	const { dir, env } = world();
+	const a = conversation(dir);
+	a.say(env, "/poteto-mode fix it");
+	const kept = fs.readFileSync(a.file, "utf8");
+	a.step("PLANNER_RESPONSE");
+	a.step("CHECKPOINT", { source: "SYSTEM" });
+	assert.match(injected(hook(env, ["antigravity", "prompt"], a.call(1, "/poteto-mode fix it")))[0], /^Compaction dropped/);
+
+	fs.writeFileSync(a.file, kept);
+	assert.deepEqual(hook(env, ["antigravity", "prompt"], a.call(1, "/poteto-mode fix it")), {});
+	a.step("CHECKPOINT", { source: "SYSTEM" });
+	assert.match(injected(hook(env, ["antigravity", "prompt"], a.call(2, "/poteto-mode fix it")))[0], /^Compaction dropped/);
+});
+
 test("antigravity: a compaction restores the skill, the adapter, and the playbooks the conversation opened, once per compaction", () => {
 	const { dir, env } = world();
 	const a = conversation(dir);
@@ -609,11 +652,11 @@ test("antigravity: install keeps the user's hooks, a second install adds nothing
 	assert.equal(fs.readFileSync(target.hooks.settings, "utf8"), mine);
 });
 
-for (const [problem, text, message] of [
-	["is not JSON", "{ not json", /is not valid JSON/],
-	["holds a hook named pstack that pstack did not install", '{"pstack":{"Stop":[{"command":"./mine.sh"}]}}', /has a hook named "pstack" that pstack did not install/],
+for (const [problem, text, message, uninstalls] of [
+	["is not JSON", "{ not json", /is not valid JSON/, false],
+	["holds a hook named pstack that pstack did not install", '{"pstack":{"Stop":[{"command":"./mine.sh"}]}}', /has a hook named "pstack" that pstack did not install/, true],
 ]) {
-	test(`antigravity: install and uninstall stop before changing anything when hooks.json ${problem}`, () => {
+	test(`antigravity: install stops before changing anything when hooks.json ${problem}, and uninstall ${uninstalls ? "leaves that hook alone" : "stops too"}`, () => {
 		const { options } = installed("antigravity", "project");
 		const { hooks, skillsRoot } = install(options).target;
 		uninstall(options);
@@ -622,6 +665,18 @@ for (const [problem, text, message] of [
 		assert.throws(() => install(options), message);
 		assert.ok(!fs.existsSync(path.join(skillsRoot, "poteto-mode")));
 		assert.equal(fs.readFileSync(hooks.settings, "utf8"), text);
+
+		fs.rmSync(hooks.settings);
+		install(options);
+		fs.writeFileSync(hooks.settings, text);
+		if (uninstalls) {
+			uninstall(options);
+			assert.ok(!fs.existsSync(path.join(skillsRoot, "poteto-mode")));
+			assert.equal(fs.readFileSync(hooks.settings, "utf8"), text);
+		} else {
+			assert.throws(() => uninstall(options), message);
+			assert.ok(fs.existsSync(path.join(skillsRoot, "poteto-mode")));
+		}
 	});
 }
 

@@ -10,9 +10,9 @@ Exercise the real command with repeatable input and capture evidence. Reuse the 
 
 ## Choose the driver
 
-- For a non-interactive command, run it through Claude Code's `Bash` or Codex's shell tool and capture stdout, stderr, exit status, and resulting files.
+- For a non-interactive command, run it through Claude Code's `Bash`, Codex's shell tool, or Antigravity's `run_command` and capture stdout, stderr, exit status, and resulting files.
 - For prompts or a TUI, use a real PTY. On Codex, use `exec_command` with `tty: true` and `write_stdin` when those tools are available and support the host. Poll the returned session ID and send input to that same session.
-- On Claude Code, prefer a repo-native PTY helper, Expect, or `tmux` through `Bash`. A background shell with piped stdin is not proof of terminal behavior.
+- On Claude Code and Antigravity, prefer a repo-native PTY helper, Expect, or `tmux` through `Bash` or `run_command`. A background shell with piped stdin is not proof of terminal behavior.
 - On Windows, use an available ConPTY driver such as a repo's `node-pty` or `pywinpty` harness, or the session's native PTY tool. Unix `pty`, Expect, and `tmux` recipes require a Unix host or WSL with the app running there too.
 - If no suitable driver exists, identify the missing capability and report what remains unverified. Do not substitute piped input for a TTY-sensitive flow or silently add a project dependency.
 

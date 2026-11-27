@@ -65,14 +65,16 @@ fi
 # the workspace path with every character other than a letter or digit turned into '-'. A
 # session run inside a worktree lives under that worktree's slug, not the main checkout's.
 # Codex: ~/.codex/sessions/ (all workspaces; the path match below filters). Antigravity: one
-# brain/ folder per surface (CLI, app, IDE) under ~/.gemini, or $GEMINI_HOME, also all
-# workspaces. Any may be absent.
+# brain/ folder per surface (CLI, app, IDE, and the ACP server T3 Code runs) under ~/.gemini, or
+# $GEMINI_HOME, also all workspaces. T3 Code gives Antigravity its own profile folder, so read
+# those too. Any may be absent.
 slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
 gemini=${GEMINI_HOME:-$HOME/.gemini}
 transcript_dirs() {
 	for cand in "$HOME/.claude/projects/$(slug "$main_wt")" "$HOME/.claude/projects/$(slug "$1")" \
 		"$HOME/.codex/sessions" "$gemini/antigravity-cli/brain" "$gemini/antigravity/brain" \
-		"$gemini/antigravity-ide/brain"; do
+		"$gemini/antigravity-ide/brain" "$gemini/antigravity-acp/brain" \
+		"$HOME"/.t3/userdata/providers/antigravity/*/antigravity-acp/brain; do
 		[ -d "$cand" ] && printf '%s\n' "$cand"
 	done | sort -u
 }

@@ -11,7 +11,7 @@ Verify the running UI with evidence. Reuse the project's `verify-<app>` skill or
 ## Setup
 
 1. Discover the app's documented dev command, local URL, required environment, and existing tests. Start an isolated instance and wait for a concrete readiness condition.
-2. On Claude Code, use available browser MCP tools or the repo's browser harness through `Bash`. On Codex, use the session's browser tools or an installed browser harness through the shell. Read the selected tool's instructions before driving it; availability differs by environment.
+2. On Claude Code, use available browser MCP tools or the repo's browser harness through `Bash`. On Codex, use the session's browser tools or an installed browser harness through the shell. On Antigravity, use the session's browser tools or a browser harness through `run_command`. Read the selected tool's instructions before driving it; availability differs by environment.
 3. For a web app, connect to its local URL. For Electron/Chromium, use the existing Electron harness or a loopback remote debugging port when supported.
 4. Select the correct page by URL and a stable app marker, not tab order alone. If none matches, list available page titles and URLs rather than guessing.
 5. Prefer accessibility roles, labels, and stable `data-*` selectors over coordinates. If no suitable tool exists, report the missing capability and what remains unverified. Do not silently add a project dependency.

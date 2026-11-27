@@ -79,7 +79,7 @@ test("marks shebang scripts executable even when the package lost the bit", { sk
 	const pluginRoot = path.join(path.dirname(cwd), "plugin");
 	const scripts = path.join(pluginRoot, "skills", "demo", "scripts");
 	fs.mkdirSync(scripts, { recursive: true });
-	fs.mkdirSync(path.join(pluginRoot, "agents"));
+	fs.mkdirSync(path.join(pluginRoot, "agents", "claude"), { recursive: true });
 	fs.writeFileSync(path.join(pluginRoot, "skills", "demo", "SKILL.md"), "demo");
 	fs.writeFileSync(path.join(scripts, "run"), "#!/bin/sh\necho ok\n", { mode: 0o644 });
 	fs.writeFileSync(path.join(scripts, "data.txt"), "not a script\n", { mode: 0o644 });

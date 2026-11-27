@@ -1,6 +1,6 @@
 # pstack in Antigravity
 
-pstack skills use Cursor names. In Antigravity, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`, which is `~/.gemini/config/plugins/pstack/` in a plugin install. In a copied install (`npx @jiroamato/pstack`), `<pstack>/skills/` is the skills folder that holds the skill, such as `~/.gemini/config/skills/` or `.agents/skills/`, and `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it. `~/.gemini` means `$GEMINI_HOME` when that variable is set, as it is in T3 Code. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
+pstack skills use Cursor names. In Antigravity, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`, which is `~/.gemini/config/plugins/pstack/` in a plugin install, or `.agents/plugins/pstack/` for a workspace plugin. In a copied install (`npx @jiroamato/pstack`), `<pstack>/skills/` is the skills folder that holds the skill, such as `~/.gemini/config/skills/` or `.agents/skills/`, and `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it. `~/.gemini` means `$GEMINI_HOME` when that variable is set, as it is in T3 Code. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
 
 ## Tools
 
@@ -8,10 +8,11 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 | --- | --- |
 | `Task` | `invoke_subagent`. Each call starts one subagent from its `Prompt`, without your history. Subagents run in the background, and each reports back with `send_message` when it finishes. Start several in one turn to run them in parallel. |
 | `AskQuestion` | `ask_question`. When the session has none, ask in plain text, or under an autonomy grant make the call and say what you chose. |
-| Open a todolist, or copy steps into the todolist tool | `update_steps`, one entry per step, and set each step's status as it starts and ends. With no `update_steps`, keep the list in your reply and update it at each phase. |
+| Open a todolist, or copy steps into the todolist tool | `update_steps`, one entry per step, and set each step's status as it starts and ends. Each call sends the whole list, which holds at most 12 steps, so fold sub-steps into their step. With no `update_steps`, keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation`, so they are not in your skill list. When you tell the user to type it, write `/<name>`. Antigravity names a plugin skill without the plugin. |
 | `Grep`, `Glob` | `run_command` with `rg` when the session has no search tool. |
 | `cursor-team-kit` skills: `deslop`, `control-ui`, `control-cli` | They ship with pstack. Read `<pstack>/skills/<name>/SKILL.md` and follow it. |
+| The **swarm** skill | pstack's, at `<pstack>/skills/swarm/SKILL.md`, which fans out with `invoke_subagent`. Antigravity's own `swarm` tool and `/swarm` command are a different feature, so never call them for it. When you tell the user how to start it, say "use the pstack swarm skill", since `/swarm` can open Antigravity's own. |
 | Cursor's built-in `create-skill` | Follow the Authoring a skill playbook, and check the frontmatter and links by hand. Antigravity's built-in `agy-customizations` skill documents the skill format. |
 
 ## Subagent fields
@@ -22,7 +23,7 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 | `subagent_type: generalPurpose` | `TypeName: "self"`, a copy of you with your tools and none of your history. |
 | `poteto-agent`, `comment-sicko` | `TypeName: "poteto-agent"`, `TypeName: "comment-sicko"`. The plugin and a copied install both ship them. |
 | The `model:` line in `poteto-agent`'s file | It is `inherit`. Omit `Model` on each spawn, as the Models table says. |
-| `readonly: true` | `TypeName: "research"`. It keeps `run_command`, so the brief also says "do not edit files", and you check `git status` afterward. |
+| `readonly: true` | `TypeName: "research"`, which runs in a read-only sandbox with no network. The brief also says "do not edit files", and you check `git status` afterward. A read-only task that needs the network, such as one that runs `gh`, takes `TypeName: "self"` with the same brief. |
 | `readonly: false` | `TypeName: "self"`. |
 | `environment: "cloud"` | `Workspace: "branch"`, an isolated copy of the workspace. Name the branch or commit the worker checks out. |
 | `environment: "local"` | Omit `Workspace`. |
@@ -38,7 +39,8 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 | A `claude-*`, `gpt-*`, or `grok-*` slug | `invoke_subagent` takes no model name. Omit `Model` so the agent runs on the session model, and say so. In T3 Code another provider can run it. See [T3 Code](#t3-code). |
 | A `gemini-*` slug | pstack uses one Gemini model, Gemini 4 Neon, and expects the session to run on it, as an Antigravity Ultra session can. Omit `Model` so the agent runs on the session model. When the session runs another model, say which model ran. Never pass `pro`, `flash`, or `flash_lite`. Antigravity's server picks the Gemini model behind each tier. |
 | The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | Drop it. `invoke_subagent` takes no effort. |
-| `auto` or `inherit-parent` | Omit `Model`, which means `inherit`. |
+| `auto` or `inherit-parent` | Omit `Model`, which means `inherit`. `poteto-agent` already runs on the session model, so where a skill says to spawn `generalPurpose` for these values, still spawn `TypeName: "poteto-agent"`. |
+| A role value `<model> <effort>`, such as `gemini-4-neon xhigh` | Map `<model>` with the rows above, and drop the effort. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md`. Antigravity rereads it before every turn, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
 | "A different vendor", "never from the parent's vendor" | Every seat runs on the session model, so no seat is from another vendor. Run the judge on the session model and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
 
@@ -78,13 +80,13 @@ Antigravity has no Cursor Automations, Bugbot, Cursor cloud agents, or built-in 
 
 | Cursor | Antigravity |
 | --- | --- |
-| Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. |
+| Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. This port's `make-bot-ui` wakes a ChatGPT Dot through Slack instead. Follow it as written. |
 | Bugbot | Bugbot comments on a GitHub PR are ordinary review threads, so triage them with the forge command that the step gives. Skip a step that starts, waits for, or configures Bugbot when the PR has no Bugbot check or comment. |
 | Cursor cloud agents | `environment: "cloud"` maps to `Workspace: "branch"`, as in Subagent fields. Skip a step that needs the cloud agent itself. |
 | A built-in PR tool | Use the forge command that the step gives, such as `gh pr create`. That is not a skip, so write no line. |
-| `/loop`, `/loop until X`, `/loop 1h` | When a step tells you to drive work under `/loop`, keep the turn alive instead. Poll with `run_command`, or set a timer with `schedule` and go on when it fires. When you tell the user to type it, write `/goal <condition>` for "until X", and `/schedule` for a repeat. |
+| `/loop`, `/loop until X`, `/loop 1h` | When a step tells you to drive work under `/loop`, keep the turn alive instead and poll with `run_command`. For a wait that outlives the turn, set a timer with `schedule` and end the turn. It wakes the conversation when it fires. When you tell the user to type it, write `/goal <condition>` for "until X", and `/schedule` for a repeat. |
 | `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
-| A Custom Mode, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this. One `/poteto-mode` turns the mode on for the rest of the conversation. Each later prompt then arrives with a reminder that the mode is on, after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the conversation opened, and each `invoke_subagent` prompt starts with `worker.md`. The user ends it with `/poteto-mode off`. Never start a conversation as `poteto-agent`. |
+| A Custom Mode, Option+Enter or Alt+Enter, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this. One `/poteto-mode` turns the mode on for the rest of the conversation. Each later prompt then arrives with a reminder that the mode is on, after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the conversation opened, and each `invoke_subagent` prompt starts with `worker.md`. The user ends it with `/poteto-mode off`. Never start a conversation as `poteto-agent`. |
 | A playbook step that says to delegate, or to spawn an agent | Spawn it, however small the change. |
 
 ## T3 Code

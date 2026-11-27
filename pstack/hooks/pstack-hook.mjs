@@ -95,8 +95,12 @@ const HARNESSES = {
 };
 const EVENTS = { prompt: "UserPromptSubmit", restore: "SessionStart", subagent: "SubagentStart" };
 
-/** An app can wrap the user's words in its own instructions, as T3 Code does with `<user_request>`. */
-const userRequest = (prompt) => (/<user_request>\s*([\s\S]*?)\s*<\/user_request>/.exec(prompt)?.[1] ?? prompt).trim();
+/**
+ * An app can wrap the user's words in its own instructions, as T3 Code does: the prompt opens with its
+ * instructions, then `<user_request>`. The words run to the last closing tag, so a tag the user quotes stays theirs.
+ */
+const userRequest = (prompt) =>
+	(/^\s*(?:<t3_code_instructions>[\s\S]*?<\/t3_code_instructions>\s*)?<user_request>([\s\S]*)<\/user_request>/.exec(prompt)?.[1] ?? prompt).trim();
 
 const posix = (file) => file.split(path.sep).join("/");
 
@@ -356,7 +360,8 @@ const EXITED = "The user has exited poteto-mode. Stop following that skill. Cont
 
 /**
  * What the transcript holds up to its last complete line: its length, how many compactions it records, and the type
- * of its last step. Antigravity writes one JSON line per step, so a scan reads only what was added after `from`.
+ * of its last step other than a compaction. Antigravity writes one JSON line per step, so a scan reads only what was
+ * added after `from`, and a file that shrank, as a rewind leaves it, is read again from the start.
  * A step's `type` comes before its content, and quotes inside the content are escaped, so the first match is the type.
  */
 function scanTranscript(file, from = { offset: 0, checkpoints: 0 }) {
@@ -371,12 +376,13 @@ function scanTranscript(file, from = { offset: 0, checkpoints: 0 }) {
 		fs.closeSync(fd);
 	}
 	const end = added.lastIndexOf(10) + 1;
-	const scan = { offset: start + end, checkpoints: start === 0 ? 0 : from.checkpoints, last: from.last };
+	const scan = start === 0 ? { offset: end, checkpoints: 0 } : { offset: start + end, checkpoints: from.checkpoints, last: from.last };
 	for (const line of added.subarray(0, end).toString("utf8").split("\n")) {
-		const type = /"type":"(\w+)"/.exec(line)?.[1];
+		const type = /"type":\s*"(\w+)"/.exec(line)?.[1];
 		if (!type) continue;
+		/** A compaction can land between the user's prompt and the turn's first model call, so it never ends a turn. */
 		if (type === "CHECKPOINT") scan.checkpoints++;
-		scan.last = type;
+		else scan.last = type;
 	}
 	return scan;
 }
@@ -446,8 +452,9 @@ function respondAntigravity({ harness, install, event, input }) {
 	}
 
 	const texts = [];
-	const next = { ...marker, scan };
-	if (scan.checkpoints > (marker.restored ?? 0)) {
+	/** A rewind can drop compactions the hook already restored, and the next one still needs its restore. */
+	const next = { ...marker, scan, restored: Math.min(marker.restored ?? 0, scan.checkpoints) };
+	if (scan.checkpoints > next.restored) {
 		texts.push(...restoreParts({ harness, install, session, transcript: input.transcriptPath }));
 		next.restored = scan.checkpoints;
 	}
