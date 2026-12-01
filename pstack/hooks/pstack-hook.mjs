@@ -7,6 +7,9 @@
  *   node pstack-hook.mjs <harness> compacted       context was compacted
  *   node pstack-hook.mjs <harness> subagent        a subagent is starting
  *
+ * Antigravity has no prompt, compaction, or subagent event, so it registers two hooks. `prompt` runs before every model
+ * call, and also notices a compaction in the transcript. `subagent` runs before an `invoke_subagent` call.
+ *
  * It reads the hook's JSON on stdin and prints the hook's JSON reply on stdout.
  */
 import fs from "node:fs";
@@ -31,7 +34,7 @@ const HARNESSES = {
 		parts: 6,
 		partLimit: 9500,
 		invoked(prompt) {
-			const match = /^\/(?:pstack:)?poteto-mode(?:\s+([\s\S]*))?$/.exec(prompt);
+			const match = /^\/(?:pstack:)?poteto-mode(?:\s+([\s\S]*))?$/.exec(userRequest(prompt));
 			return match && { off: OFF.test(match[1] ?? "") };
 		},
 		command: (install) => (install.plugin ? "/pstack:poteto-mode" : "/poteto-mode"),
@@ -54,9 +57,10 @@ const HARNESSES = {
 		parts: 1,
 		partLimit: Infinity,
 		invoked(prompt) {
-			const match = /^\$(?:pstack:)?poteto-mode\s+([\s\S]*)$/.exec(prompt);
+			const words = userRequest(prompt);
+			const match = /^\$(?:pstack:)?poteto-mode\s+([\s\S]*)$/.exec(words);
 			if (match && OFF.test(match[1])) return { off: true };
-			return /(?:^|[^\w$])\$(?:pstack:)?poteto-mode(?![\w-])/.test(prompt) ? { off: false } : null;
+			return /(?:^|[^\w$])\$(?:pstack:)?poteto-mode(?![\w-])/.test(words) ? { off: false } : null;
 		},
 		command: (install) => (install.plugin ? "$pstack:poteto-mode" : "$poteto-mode"),
 		/**
@@ -66,13 +70,46 @@ const HARNESSES = {
 		restores: (source, marker) =>
 			source === "compact" ? !(marker.compacted && marker.resumed === marker.compacted) : source === "resume" && Boolean(marker.compacted) && marker.restored !== marker.compacted,
 		tasks: () => undefined,
-		steps: () => "copy its steps into a numbered checklist in your reply, because Codex has no plan tool. Show the checklist again in your final reply, each step ticked or marked `n/a` with its reason",
+		steps: () => "copy its steps into `update_plan` when the session lists it. Otherwise copy them into a numbered checklist in your reply, and show it again in your final reply with each step ticked or marked `n/a` with its reason",
 		readWith: "",
 		/** Codex loads no rule file, so the hooks point at the models file and restore it. */
 		models: () => path.join(process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex"), "pstack-models.md"),
 	},
+	antigravity: {
+		name: "Antigravity",
+		adapter: "antigravity.md",
+		/** One hook reply can inject any number of steps of any length, so the restore arrives whole. */
+		parts: 1,
+		partLimit: Infinity,
+		invoked(prompt) {
+			const match = /^\/(?:pstack:)?poteto-mode(?:\s+([\s\S]*))?$/.exec(userRequest(prompt));
+			return match && { off: OFF.test(match[1] ?? "") };
+		},
+		/** Antigravity names a plugin skill's command without the plugin, so both installs type the bare name. */
+		command: () => "/poteto-mode",
+		tasks: () => undefined,
+		steps: () => "copy its steps into `update_steps`, and set each step's status as it starts and ends. If the session has no `update_steps`, keep the steps as a checklist in each reply",
+		readWith: "",
+		/** Antigravity rereads the models rule in `config/rules/` before every turn. */
+		models: () => undefined,
+	},
 };
 const EVENTS = { prompt: "UserPromptSubmit", restore: "SessionStart", subagent: "SubagentStart" };
+
+/**
+ * An app can wrap the user's words in its own instructions, as T3 Code does: the prompt opens with its
+ * instructions, then `<user_request>`. A provider handoff also puts a `Context handoff (...)` summary before
+ * `User message:`. The words run to the last closing tag, so a tag the user quotes stays theirs.
+ */
+function userRequest(prompt) {
+	const unwrapped = (/^\s*(?:<t3_code_instructions>[\s\S]*?<\/t3_code_instructions>\s*)?<user_request>([\s\S]*)<\/user_request>/.exec(prompt)?.[1] ?? prompt).trim();
+	if (unwrapped.startsWith("Context handoff (")) {
+		const marker = "\nUser message:\n";
+		const index = unwrapped.lastIndexOf(marker);
+		if (index !== -1) return unwrapped.slice(index + marker.length).trim();
+	}
+	return unwrapped;
+}
 
 const posix = (file) => file.split(path.sep).join("/");
 
@@ -132,7 +169,50 @@ function dropStaleMarkers(session) {
 	}
 }
 
-function taskLine(harness, session) {
+/** Antigravity keeps untruncated tool calls in `transcript_full.jsonl` beside compact `transcript.jsonl`. */
+function fullTranscript(file) {
+	if (!file) return file;
+	const full = path.join(path.dirname(file), "transcript_full.jsonl");
+	return path.basename(file) === "transcript.jsonl" && fs.existsSync(full) ? full : file;
+}
+
+/** Pending and in-progress steps from the latest `update_steps` call in an Antigravity transcript. */
+function openSteps(transcript) {
+	const file = fullTranscript(transcript);
+	if (!file || !fs.existsSync(file)) return "";
+	let latest;
+	for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+		if (!line.includes("update_steps")) continue;
+		let entry;
+		try {
+			entry = JSON.parse(line);
+		} catch {
+			continue;
+		}
+		if (!Array.isArray(entry?.tool_calls)) continue;
+		for (const call of entry.tool_calls) {
+			if (call?.name !== "update_steps") continue;
+			let steps = call.args?.steps;
+			if (typeof steps === "string") {
+				try {
+					steps = JSON.parse(steps);
+				} catch {
+					steps = undefined;
+				}
+			}
+			if (Array.isArray(steps)) latest = steps;
+		}
+	}
+	if (!latest) return "";
+	const open = latest
+		.map((step, index) => ({ id: index + 1, title: step?.title, status: step?.status }))
+		.filter((step) => step.title && (step.status === "pending" || step.status === "in_progress"))
+		.map((step) => `#${step.id} ${step.title} (${step.status})`);
+	return open.length > 0 ? `Open steps: ${open.join(", ")}.` : "";
+}
+
+function taskLine(harness, session, transcript) {
+	if (harness.name === "Antigravity") return openSteps(transcript);
 	const dir = harness.tasks(session);
 	if (!dir || !fs.existsSync(dir)) return "";
 	const open = fs
@@ -152,15 +232,16 @@ function taskLine(harness, session) {
  * counts every skill the same call names.
  */
 function filesRead(transcript, install) {
-	if (!transcript || !fs.existsSync(transcript)) return [];
+	const file = fullTranscript(transcript);
+	if (!file || !fs.existsSync(file)) return [];
 	const roots = [install.skills, install.mode, install.docs];
 	const skills = new Set(fs.readdirSync(install.skills));
 	const seen = new Set();
-	const open = (file) => {
-		seen.delete(file);
-		seen.add(file);
+	const open = (item) => {
+		seen.delete(item);
+		seen.add(item);
 	};
-	for (const line of fs.readFileSync(transcript, "utf8").split("\n")) {
+	for (const line of fs.readFileSync(file, "utf8").split("\n")) {
 		if (!line.includes(".md")) continue;
 		for (const input of toolInputs(line)) {
 			const text = input.replace(/\\+/g, "/");
@@ -185,7 +266,7 @@ function filesRead(transcript, install) {
 
 const TOOL_CALLS = new Set(["tool_use", "function_call", "custom_tool_call", "local_shell_call"]);
 
-/** Every string a tool call on this transcript line was given. */
+/** Every string a tool call on this transcript line was given. An Antigravity step lists its calls in `tool_calls`. */
 function toolInputs(line) {
 	let entry;
 	try {
@@ -199,6 +280,7 @@ function toolInputs(line) {
 		if (Array.isArray(node)) return node.forEach(visit);
 		if (!node || typeof node !== "object") return;
 		if (TOOL_CALLS.has(node.type)) return inputs.push(...strings(node.input ?? node.arguments ?? node.action));
+		if (Array.isArray(node.tool_calls)) return inputs.push(...node.tool_calls.flatMap((call) => strings(call?.args)));
 		Object.values(node).forEach(visit);
 	};
 	visit(entry);
@@ -261,7 +343,7 @@ function restoreParts({ harness, install, session, transcript }) {
 		})),
 	);
 	const where = { text: pointers(harness, install) };
-	const tasks = { text: taskLine(harness, session) };
+	const tasks = { text: taskLine(harness, session, transcript) };
 	const also = (files) => ({
 		text:
 			files.length > 0
@@ -304,31 +386,178 @@ function pointers(harness, install) {
  * What a Cursor Custom Mode tells the model: on the turn that enters the mode, to follow the skill, and on every
  * later turn, a short reminder. The entering turn also says where this install keeps what the skill names.
  */
-function capsule(harness, install, session, entering) {
+function capsule(harness, install, session, entering, transcript) {
 	const skill = `${posix(install.mode)}/SKILL.md`;
 	return [
 		entering
 			? `The user has entered poteto-mode. Follow the skill instructions in "${skill}" until the user exits the mode. Do not drift back to default agent behavior.`
 			: `Reminder: poteto-mode is still on. Follow that skill on this turn. Do not drop it because the request looks small or you already have context. Do not drift back to default agent behavior. If you cannot state the skill's hard rules, read "${skill}"${harness.readWith} before acting.`,
 		entering ? pointers(harness, install) : "",
-		taskLine(harness, session),
+		taskLine(harness, session, transcript),
 	]
 		.filter(Boolean)
 		.join("\n");
 }
 
+const WORKER_HEADER = "The session that started you runs pstack's poteto-mode.";
+
 function workerBrief(harness, install) {
 	const worker = path.join(install.mode, "worker.md");
 	return [
-		`The session that started you runs pstack's poteto-mode. Its rules for every agent follow, verbatim from ${posix(worker)}.`,
+		`${WORKER_HEADER} Its rules for every agent follow, verbatim from ${posix(worker)}.`,
 		fs.readFileSync(worker, "utf8").trim(),
 		`Load a pstack skill by reading ${posix(install.skills)}/<name>/SKILL.md${harness.readWith}. pstack skills use Cursor names, and ${posix(install.adapter)} maps them to ${harness.name}.`,
 	].join("\n\n");
 }
 
+/** True when this Antigravity transcript belongs to a subagent that started with pstack's worker brief. */
+function hasWorkerBrief(transcript) {
+	const file = fullTranscript(transcript);
+	if (!file || !fs.existsSync(file)) return false;
+	const chunks = [];
+	const fd = fs.openSync(file, "r");
+	try {
+		const buf = Buffer.alloc(65536);
+		for (;;) {
+			const bytes = fs.readSync(fd, buf, 0, buf.length, null);
+			if (bytes === 0) break;
+			const slice = buf.subarray(0, bytes);
+			const nl = slice.indexOf(10);
+			if (nl !== -1) {
+				chunks.push(Buffer.from(slice.subarray(0, nl)));
+				break;
+			}
+			chunks.push(Buffer.from(slice));
+		}
+	} finally {
+		fs.closeSync(fd);
+	}
+	try {
+		const first = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+		return first?.type === "SYSTEM_MESSAGE" && typeof first.content === "string" && first.content.includes(WORKER_HEADER);
+	} catch {
+		return false;
+	}
+}
+
+const OFF_REASON = "poteto-mode is off for this session.";
+const EXITED = "The user has exited poteto-mode. Stop following that skill. Continue without those constraints.";
+
+/**
+ * What the transcript holds up to its last complete line: its length, how many compactions it records, and whether a
+ * model response came after its last `USER_INPUT` step. Antigravity writes one JSON line per step, so a scan reads only
+ * what was added after `from`, and a file that shrank, as a rewind leaves it, is read again from the start.
+ * A step's `type` comes before its content, and quotes inside the content are escaped, so the first match is the type.
+ */
+function scanTranscript(file, from = { offset: 0, checkpoints: 0 }) {
+	const size = file ? fs.statSync(file, { throwIfNoEntry: false })?.size : undefined;
+	if (size === undefined) return from;
+	const start = size < from.offset ? 0 : from.offset;
+	const added = Buffer.alloc(size - start);
+	const fd = fs.openSync(file, "r");
+	try {
+		fs.readSync(fd, added, 0, added.length, start);
+	} finally {
+		fs.closeSync(fd);
+	}
+	const end = added.lastIndexOf(10) + 1;
+	const scan = start === 0 ? { offset: end, checkpoints: 0 } : { offset: start + end, checkpoints: from.checkpoints, answered: from.answered };
+	for (const line of added.subarray(0, end).toString("utf8").split("\n")) {
+		const type = /"type":\s*"(\w+)"/.exec(line)?.[1];
+		if (type === "CHECKPOINT") scan.checkpoints++;
+		else if (type === "USER_INPUT") scan.answered = false;
+		else if (type === "PLANNER_RESPONSE") scan.answered = true;
+	}
+	return scan;
+}
+
+/** The subagent's task with `brief` before it. Antigravity 1.5 passes one task as `Prompt`. Its docs list them in `Subagents`. */
+function briefed(args, brief) {
+	const lead = (task) => (typeof task === "string" && !task.startsWith(brief) ? `${brief}\n\nThe task from that session follows.\n\n${task}` : task);
+	if (typeof args?.Prompt === "string" && lead(args.Prompt) !== args.Prompt) return { Prompt: lead(args.Prompt) };
+	if (Array.isArray(args?.Subagents) && args.Subagents.some((spec) => lead(spec?.Prompt) !== spec?.Prompt)) {
+		return { Subagents: args.Subagents.map((spec) => (spec && typeof spec === "object" ? { ...spec, Prompt: lead(spec.Prompt) } : spec)) };
+	}
+	return undefined;
+}
+
+/**
+ * Antigravity's two hooks. `prompt` runs before each model call, and a new user turn is the first call after a
+ * `USER_INPUT` step that no model response has answered yet. So a subagent's reply that wakes the session is not one,
+ * and a compaction or a step another hook adds before that call does not hide it. A compaction leaves a `CHECKPOINT` step.
+ * A subagent's own hooks carry its own conversation id, which has no marker, so they do nothing.
+ */
+function respondAntigravity({ harness, install, event, input }) {
+	const session = input.conversationId;
+	const marker = readMarker(session);
+	if (event === "subagent") {
+		const active = marker ? !marker.exited : hasWorkerBrief(input.transcriptPath);
+		const overwrite = active ? briefed(input.toolCall?.args, workerBrief(harness, install)) : undefined;
+		return { decision: "allow", ...(overwrite && { overwrite }) };
+	}
+	if (event !== "prompt") throw new Error(`unknown event ${event}`);
+
+	const inject = (texts) => ({ injectSteps: texts.map((text) => ({ systemMessage: { systemMessage: text } })) });
+	/**
+	 * Antigravity runs the model after an injected `systemMessage` even with `terminate`, and an `errorMessage` ends
+	 * a headless session with an error. So the model hears that the mode is off on that turn, says so, and hears nothing more.
+	 */
+	const off = inject([`The user has turned poteto-mode off for this session. Stop following that skill, and do not read it for this request. Reply with one line: ${OFF_REASON}`]);
+	const enter = (scan) => {
+		writeMarker(session, { harness: "antigravity", since: marker && !marker.exited ? marker.since : new Date().toISOString(), scan, restored: scan.checkpoints });
+		return inject([capsule(harness, install, session, true, input.transcriptPath)]);
+	};
+	const firstCall = input.invocationNum === 0;
+
+	if (!marker) {
+		const invoked = firstCall && harness.invoked(String(input.lastUserInput ?? ""));
+		if (!invoked) return {};
+		const scan = scanTranscript(input.transcriptPath);
+		if (!invoked.off) {
+			dropStaleMarkers(session);
+			return enter(scan);
+		}
+		/** Remembered so that a wake-up in the same turn, which still reads this prompt, does not hear it twice. */
+		writeMarker(session, { harness: "antigravity", exited: true, scan });
+		return off;
+	}
+
+	const scan = scanTranscript(input.transcriptPath, marker.scan);
+	/** Without a transcript to read, every first call counts as a new turn. */
+	const turn = firstCall && !scan.answered;
+	const invoked = turn && harness.invoked(String(input.lastUserInput ?? ""));
+	if (invoked?.off) {
+		writeMarker(session, { ...marker, exited: true, scan });
+		return off;
+	}
+	if (invoked) return enter(scan);
+	if (marker.exited) {
+		if (turn) fs.rmSync(markerFile(session), { force: true });
+		else writeMarker(session, { ...marker, scan });
+		return {};
+	}
+
+	const texts = [];
+	/** A rewind can drop compactions the hook already restored, and the next one still needs its restore. */
+	const next = { ...marker, scan, restored: Math.min(marker.restored ?? 0, scan.checkpoints) };
+	if (scan.checkpoints > next.restored) {
+		texts.push(...restoreParts({ harness, install, session, transcript: input.transcriptPath }));
+		next.restored = scan.checkpoints;
+	}
+	if (turn) texts.push(capsule(harness, install, session, false, input.transcriptPath));
+	writeMarker(session, next);
+	return texts.length > 0 ? inject(texts) : {};
+}
+
 function respond({ harnessName, event, part, input }) {
 	const harness = HARNESSES[harnessName];
 	if (!harness) throw new Error(`unknown harness ${harnessName}`);
+	if (harnessName === "antigravity") {
+		const install = locate(harness);
+		/** Antigravity reads a hook's reply from stdout, and a `PreToolUse` reply needs a decision. */
+		if (!input.conversationId || !fs.existsSync(path.join(install.mode, "SKILL.md"))) return event === "subagent" ? { decision: "allow" } : {};
+		return respondAntigravity({ harness, install, event, input });
+	}
 	const session = input.session_id;
 	/** A subagent's own prompts and compactions carry the session id of the session that started it. */
 	if (!session || (input.agent_id && event !== "subagent")) return undefined;
@@ -342,11 +571,11 @@ function respond({ harnessName, event, part, input }) {
 		const marker = readMarker(session);
 		if (invoked?.off) {
 			if (marker && !marker.exited) writeMarker(session, { ...marker, exited: true });
-			return { decision: "block", reason: "poteto-mode is off for this session." };
+			return { decision: "block", reason: OFF_REASON };
 		}
 		if (marker?.exited && !invoked) {
 			fs.rmSync(markerFile(session), { force: true });
-			return context("The user has exited poteto-mode. Stop following that skill. Continue without those constraints.");
+			return context(EXITED);
 		}
 		if (!invoked && !marker) return undefined;
 		if (!marker) dropStaleMarkers(session);

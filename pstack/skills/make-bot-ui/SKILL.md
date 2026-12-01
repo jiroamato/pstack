@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Build a page the user clicks. A server on this computer POSTs JSON to a trigger. The bot wakes with that JSON. Keep every secret on the server. Do not put a secret in the browser, in chat, or in this skill.
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. In Codex, read [the Codex adapter](../../docs/harness/codex.md). Each maps the Cursor names in pstack skills to its harness. The one question tool this skill uses is `AskUserQuestion` on Claude Code and `request_user_input` on Codex.
+In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. In Codex, read [the Codex adapter](../../docs/harness/codex.md). In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md). Each maps the Cursor names in pstack skills to its harness. The one question tool this skill uses is `AskUserQuestion` on Claude Code, `request_user_input` on Codex, and `ask_question` on Antigravity.
 
 ## Pick the bot
 
@@ -21,9 +21,9 @@ Three transports. Pick one with the user. Then follow that section, the common s
 |---|---|---|
 | Claude Code, webhook channel | The user works at this computer and wants each click to land in the open Claude Code session | The UI server POSTs to a small channel server on localhost |
 | Claude Code, Telegram | The user wants the bot's reply on a phone, in Telegram | The same channel server carries the wake. The official Telegram channel plugin carries the reply |
-| ChatGPT Dot, Slack bridge | The user runs a ChatGPT Dot, or works in Codex, which has no channel | The UI server posts to one Slack channel. The Dot watches that channel |
+| ChatGPT Dot, Slack bridge | The user runs a ChatGPT Dot, or works in Codex or Antigravity, which have no channel | The UI server posts to one Slack channel. The Dot watches that channel |
 
-Channels are a Claude Code research preview. The flags do not appear in `claude --help`. They work. Codex has no channel and no other way to push an event into a session, so a Codex user takes the Dot route.
+Channels are a Claude Code research preview. The flags do not appear in `claude --help`. They work. Codex and Antigravity have no channel and no other way to push an event into a session, so a Codex or Antigravity user takes the Dot route.
 
 A Dot has no API and no webhook. Slack is the only programmatic bridge to it. Telegram cannot reach a Dot. Dots need ChatGPT Pro or Business Premium.
 
@@ -172,9 +172,9 @@ Follow the common rules under Handle the secret below.
 
 ## Handle the secret
 
-Neither harness has a secret-request card. Do not accept a secret in chat. If one lands in chat, say so and ask the user to rotate it.
+No harness here has a secret-request card. Do not accept a secret in chat. If one lands in chat, say so and ask the user to rotate it.
 
-Ask once with `AskUserQuestion` on Claude Code and `request_user_input` on Codex. The question tells the user where to write the secret: the file path and the exact key name. Offer one answer, "Done". Never ask for the value. Never offer a field for the value. That question is the whole turn. Stop.
+Ask once with `AskUserQuestion` on Claude Code, `request_user_input` on Codex, and `ask_question` on Antigravity. The question tells the user where to write the secret: the file path and the exact key name. Offer one answer, "Done". Never ask for the value. Never offer a field for the value. That question is the whole turn. Stop.
 
 After the user answers, check that the key is present with `grep -c '^<KEY>=' <ui-dir>/secrets.env`. Do not read the file back. Do not print the value. Do not log the value. Add `secrets.env` and `ui-token` to `.gitignore` in the UI's directory. On Unix, `chmod 600` both files. Load them in the UI server at start.
 

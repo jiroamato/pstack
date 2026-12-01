@@ -1,17 +1,17 @@
-# pstack for Claude Code and Codex
+# pstack for Claude Code, Codex, and Antigravity
 
-A port of [poteto's pstack](https://github.com/cursor/plugins/tree/main/pstack) from Cursor to Claude Code and Codex. Same skills, same playbooks, same twenty-four principles. One repo installs as a plugin on both.
+A port of [poteto's pstack](https://github.com/cursor/plugins/tree/main/pstack) from Cursor to Claude Code, Codex, and Antigravity. Same skills, same playbooks, same twenty-four principles. One repo installs as a plugin on all three.
 
 The plugin lives in [`pstack/`](./pstack/). Its [README](./pstack/README.md) is the full guide. This file covers install and what the port changed.
 
 ## Requirements
 
 - **[Node.js](https://nodejs.org) 20 or newer, on your `PATH`.** Required for both install methods. `npx` needs it, and the hooks that keep `poteto-mode` on run `node`. Without it a plugin install still loads the skills, but none of the hooks run.
-- **Claude Code or Codex.**
+- **Claude Code, Codex, or Antigravity.** For Antigravity, the CLI (`agy`), the app, or the IDE, with sessions on Gemini 4 Neon, the only Gemini model pstack uses. The port is tested on the Antigravity Ultra plan.
 
 ## Install
 
-Two ways. As a plugin, which each tool updates for you and namespaces on Claude Code (`/pstack:poteto-mode`). Or copied into a skills directory with npx, which puts the files in your project or home directory where you can read and edit them, with bare names (`/poteto-mode`).
+Two ways. As a plugin, which each tool updates for you and namespaces on Claude Code and Codex (`/pstack:poteto-mode`, `$pstack:poteto-mode`). Or copied into a skills directory with npx, which puts the files in your project or home directory where you can read and edit them, with bare names (`/poteto-mode`). Antigravity uses bare names either way.
 
 ### With npx
 
@@ -19,12 +19,15 @@ Two ways. As a plugin, which each tool updates for you and namespaces on Claude 
 npx @jiroamato/pstack install
 ```
 
-It asks which agent (Claude Code or Codex) and where (this project or your home directory), then copies the skills, the two agents, and a `pstack/` folder with the harness adapters, the guide, and the hook script there. It also adds pstack's hooks to the settings file in the table, and keeps every other setting in that file. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. A global install follows `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when you have set one, in place of `~/.claude` or `~/.codex`. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
+It asks which agent (Claude Code, Codex, or Antigravity) and where (this project or your home directory), then copies the skills, the two agents, and a `pstack/` folder with the harness adapters, the guide, and the hook script there. It also adds pstack's hooks to the settings file in the table, and keeps every other setting in that file. Re-run it to update. `npx @jiroamato/pstack uninstall` removes what it installed. A global install follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, or `GEMINI_HOME` when you have set one, in place of `~/.claude`, `~/.codex`, or `~/.gemini`. Antigravity itself never reads `GEMINI_HOME`, and T3 Code sets it to the profile folder it starts Antigravity in, so set it only for that. For scripts: `npx @jiroamato/pstack --agent claude --scope project`.
 
 | agent | project | global |
 |---|---|---|
 | Claude Code | `.claude/skills/`, `.claude/agents/`, `.claude/pstack/`, hooks in `.claude/settings.json` | `~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/pstack/`, hooks in `~/.claude/settings.json` |
 | Codex | `.agents/skills/`, `.codex/agents/`, `.agents/pstack/`, hooks in `.codex/hooks.json` | `~/.agents/skills/`, `~/.codex/agents/`, `~/.agents/pstack/`, hooks in `~/.codex/hooks.json` |
+| Antigravity | `.agents/skills/`, `.agents/agents/`, `.agents/pstack/`, hooks in `.agents/hooks.json` | `~/.gemini/config/skills/`, `~/.gemini/config/agents/`, `~/.gemini/config/pstack/`, hooks in `~/.gemini/config/hooks.json` |
+
+A Codex and an Antigravity project install share `.agents/skills/` and `.agents/pstack/`, so uninstalling one keeps the files the other still uses.
 
 ### As a plugin
 
@@ -42,52 +45,64 @@ codex plugin marketplace add jiroamato/pstack
 codex plugin add pstack@pstack-plugins
 ```
 
-Then, in a new session, run `/pstack:setup-pstack` (Claude Code) or `$pstack:setup-pstack` (Codex) once to pick models, and start any rigorous task with `/pstack:poteto-mode` or `$pstack:poteto-mode`. Drop the `pstack:` prefix after an npx install. Codex skips a hook until you trust it, so it asks you to review the pstack hooks the next time it starts. Choose "Trust all and continue", or run `/hooks` later. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, and `~/.codex/pstack-models.md` on Codex. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
+Antigravity:
+
+```bash
+agy plugin install https://github.com/jiroamato/pstack
+```
+
+Then, in a new session, run `/pstack:setup-pstack` (Claude Code), `$pstack:setup-pstack` (Codex), or `/setup-pstack` (Antigravity) once to pick models, and start any rigorous task with `/pstack:poteto-mode`, `$pstack:poteto-mode`, or `/poteto-mode`. Drop the `pstack:` prefix after an npx install. Codex skips a hook until you trust it, so it asks you to review the pstack hooks the next time it starts. Choose "Trust all and continue", or run `/hooks` later. `setup-pstack` writes `~/.claude/rules/pstack-models.md` on Claude Code, which Claude Code loads into every session, `~/.codex/pstack-models.md` on Codex, and `~/.gemini/config/rules/pstack-models.md` on Antigravity, which Antigravity rereads before every turn. Earlier versions of this port wrote `~/.pstack/models.md`. Re-run `setup-pstack` once after upgrading, then delete that file.
 
 Two Codex notes. Most pstack skills are user-invoked, so they stay out of the model's skill list until you type their `$name`. That works in the composer and, since Codex 0.171, in `codex exec`. And if you already have a user skill with the same name as a pstack skill (`tdd` and `unslop` are common), Codex treats the bare `$name` as ambiguous and attaches neither. Rename or remove one of them.
 
 ### Staying in poteto-mode
 
-In Cursor, a Custom Mode keeps `/poteto-mode` in context on every turn. Claude Code and Codex have none, so the port's hooks do that job:
+In Cursor, a Custom Mode keeps `/poteto-mode` in context on every turn. Claude Code, Codex, and Antigravity have none, so the port's hooks do that job:
 
 - One invocation turns the mode on for the session, and each later prompt gets the short reminder a Custom Mode sends.
 - After a compaction, the hooks put back the text of `poteto-mode`, the adapter, and the playbooks the session opened.
 - Every subagent gets the text of `worker.md`.
-- `/pstack:poteto-mode off` or `$pstack:poteto-mode off` ends it.
+- `/pstack:poteto-mode off`, `$pstack:poteto-mode off`, or `/poteto-mode off` in Antigravity ends it.
+
+Antigravity has no hook for a prompt, a compaction, or a starting subagent. So there the hooks run before each model call and act on the first call of each turn, find a compaction and open `update_steps` items in the conversation's transcript, and put `worker.md` at the top of each `invoke_subagent` task, including nested subagents. Antigravity also runs the model after an injected `systemMessage`, so `/poteto-mode off` gets a one-line answer from the model where Claude Code and Codex block the prompt.
 
 The hooks keep one small file per session in `~/.pstack/sessions/`. Codex asks you to trust them again after each pstack update, and `codex exec` skips an untrusted hook without a message.
 
-Four limits:
+Five limits:
 
-- **Claude Code project installs.** Claude Code reads `settings.json` only from the folder it starts in, so start it in the folder that holds `.claude/`. From a subfolder the skills load but the hooks do not run. A Codex project install works from any subfolder.
+- **Claude Code project installs.** Claude Code reads `settings.json` only from the folder it starts in, so start it in the folder that holds `.claude/`. From a subfolder the skills load but the hooks do not run. A Codex or Antigravity project install works from any subfolder.
 - **One install per harness.** A plugin and an npx install together run every hook twice.
 - **New sessions.** A fork, or a session an app starts for a delegate, needs the command again.
-- **The command starts the message.** In Claude Code the command must start the prompt. In both harnesses, `off` counts only when the command and `off` are the whole message.
+- **The command starts the message.** In Claude Code and Antigravity the command must start the prompt. In every harness, `off` counts only when the command and `off` are the whole message.
+- **Antigravity's other agents.** Only `invoke_subagent` tasks get `worker.md`. The agents that `run_workflow` and `/swarm` start do not.
 
 Apps that run Claude Code for you, such as T3 Code, load your settings and plugins, so the same hooks run and the mode stays on across restarts. Send the command as its own message there, because the app can put text before it. Use a plugin or a global install, because a project install reaches a git worktree only when `.claude/` is committed. This was checked with T3 Code's launch flags, not inside the app.
 
-The hooks were run on Windows and Linux with Claude Code 2.1.329 and Codex 0.171.0, and not on macOS.
+T3 Code runs Antigravity with its own profile folder in place of `~/.gemini`, and links only your skills into it. So a plugin or a global Antigravity install in `~/.gemini/config/` does not reach it. Use a project install, with `.agents/` committed for worktrees, or a global install with `GEMINI_HOME` set to that profile, `~/.t3/userdata/providers/antigravity/<id>/`. T3 Code wraps each prompt in its own instructions, and the hooks read the command inside them.
 
-Playbooks copy their steps into a todo list. Claude Code leaves its task tools out on newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`, which the npx install and `setup-pstack` both set. Codex 0.171 has no plan tool, so there the steps go in a checklist in the reply.
+The hooks were run on Windows and Linux with Claude Code 2.1.329 and Codex 0.171.0, and not on macOS. On Windows they were run with the Antigravity CLI 1.5.13 and 1.5.18, and with `agy acp` 1.5.18 the way T3 Code starts it, from a plugin, a project, and a global install.
+
+Playbooks copy their steps into a todo list. Claude Code leaves its task tools out on newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`, which the npx install and `setup-pstack` both set. Codex uses `update_plan` when the session has it, as T3 Code's does, and otherwise a checklist in the reply. Antigravity keeps them with `update_steps`.
 
 ## What the port changed
 
 Upstream pstack ships a Claude Code build. Each skill in it opens with one line that names the Cursor features it uses and points to an adapter, [`docs/harness/claude-code.md`](./pstack/docs/harness/claude-code.md), which maps each Cursor name to its Claude Code equivalent. This port starts from that build unchanged and adds:
 
-- **Codex.** [`docs/harness/codex.md`](./pstack/docs/harness/codex.md) is the same adapter for Codex, and every skill that names one adapter names both. Codex plugins cannot ship agents, so `setup-pstack` copies `poteto-agent` and `comment-sicko` from `pstack/codex/agents/` into `~/.codex/agents/`. Each user-invoked skill has an `agents/openai.yaml` that stops Codex from invoking it on its own.
+- **Codex.** [`docs/harness/codex.md`](./pstack/docs/harness/codex.md) is the same adapter for Codex, and every skill that names one adapter names all three. Codex plugins cannot ship agents, so `setup-pstack` copies `poteto-agent` and `comment-sicko` from `pstack/codex/agents/` into `~/.codex/agents/`. Each user-invoked skill has an `agents/openai.yaml` that stops Codex from invoking it on its own.
+- **Antigravity.** [`docs/harness/antigravity.md`](./pstack/docs/harness/antigravity.md) is the adapter for Antigravity. `pstack/.antigravity-plugin/plugin.json` and `pstack/hooks.json` make the same folder an Antigravity plugin. Antigravity loads a plugin's agents from `agents/`, so `agents/` holds Antigravity's two agents, and Claude Code's moved to `agents/claude/`, which its manifest names.
 - **Manifests and installer.** The port adds a plugin manifest per harness, two marketplace files, and the npx installer. A copied install keeps the adapters and the guide in a `pstack/` folder beside the skills, with every link rewritten to match.
 - **Adapter rows.** The "This port" table in the Claude Code adapter covers names upstream's tables miss, such as `/loop`, `/visualize`, and Custom Modes. The port also remaps the todo list to `TaskCreate` and `resume` to `SendMessage`. [`ketchup`](./pstack/skills/ketchup/SKILL.md) gains the adapter line because it uses `/visualize`. `npm test` fails when a skill uses a Cursor name that an adapter has no row for.
-- **Other vendors in T3 Code.** Upstream runs its review panels and the arena judge on more than one vendor, because Cursor serves them all. Claude Code and Codex each run one vendor, so there those seats fall back to the session's own. T3 Code runs both, and it already tells each session to start a child on the provider that serves a model. The "T3 Code" section of each adapter adds what T3 Code cannot know. No provider serves the panels' default `gemini-4-neon`, so that seat takes the first model of the first provider that is not Claude. `setup-pstack` also offers the other provider's models.
+- **Other vendors in T3 Code.** Upstream runs its review panels and the arena judge on more than one vendor, because Cursor serves them all. Claude Code and Codex each run one vendor, and Antigravity's subagents take no model name, so there those seats fall back to the session's own. T3 Code runs all three, and it already tells each session to start a child on the provider that serves a model. The "T3 Code" section of each adapter adds what T3 Code cannot know. T3 Code's Antigravity provider serves the panels' default `gemini-4-neon`, the only Gemini model the port uses. Without it, that seat takes the first model that is not Gemini from the first provider that is not Claude. `setup-pstack` also offers the other providers' models.
 - **Hooks.** [`hooks/pstack-hook.mjs`](./pstack/hooks/pstack-hook.mjs) keeps `poteto-mode` on, as [Staying in poteto-mode](#staying-in-poteto-mode) describes.
-- **Agents.** Upstream's `poteto-agent` names a Cursor model and looks for `poteto-mode` under `~/.cursor/plugins/`. The port's version runs on the parent's model unless the spawn passes one, and reads `poteto-mode` from the plugin folder. `comment-sicko` has read-only tools. The Codex agent files set no model, because one there overrides the spawn's.
-- **Bundled skills.** [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) come from Cursor's team kit, which upstream assumes is installed. [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own skill. It assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework. The port syncs it verbatim from [jiroamato/kiss](https://github.com/jiroamato/kiss) and never edits it here. [`pstack-harness`](./pstack/skills/pstack-harness/SKILL.md) now only points to the two adapters.
+- **Agents.** Upstream's `poteto-agent` names a Cursor model and looks for `poteto-mode` under `~/.cursor/plugins/`. The port's version runs on the parent's model unless the spawn passes one, and reads `poteto-mode` from the plugin folder. The Codex agent files set no model, because one there overrides the spawn's. The Antigravity agent files cannot be picked as the main agent, and they list no tools, because a tool name the running Antigravity does not know can hang a subagent.
+- **Bundled skills.** [`deslop`](./pstack/skills/deslop/SKILL.md), [`control-cli`](./pstack/skills/control-cli/SKILL.md), and [`control-ui`](./pstack/skills/control-ui/SKILL.md) come from Cursor's team kit, which upstream assumes is installed. [`kiss`](./pstack/skills/kiss/SKILL.md) is the port's own skill. It assesses a repo against the principles behind Dune, Lauren Tan's agent-friendly framework. The port syncs it verbatim from [jiroamato/kiss](https://github.com/jiroamato/kiss) and never edits it here. [`pstack-harness`](./pstack/skills/pstack-harness/SKILL.md) now only points to the three adapters.
 - **`make-bot-ui`.** Upstream's version needs a Cursor automation. The port's version wakes a Claude Code session over a channel, Claude Code with the reply on Telegram, or a ChatGPT Dot through Slack.
-- **`worktree-audit.sh`.** Upstream's script reads only Cursor transcripts. The port's version also reads Claude Code and Codex transcripts.
+- **`worktree-audit.sh`.** Upstream's script reads only Cursor transcripts. The port's version also reads Claude Code, Codex, and Antigravity transcripts.
 - **`watch-pr` test on Windows.** The port adds a `gh.cmd` fake and joins `PATH` with the platform's separator, so the test never runs the real `gh`.
 
 Upstream's Cursor-only `automations/benny` pack is not in its Claude Code build, so it is not here either.
 
-This port tracks upstream 0.15.46. The commit is `metadata.upstreamCommit` in `pstack/.claude-plugin/plugin.json`.
+This port tracks upstream 0.15.48. The commit is `metadata.upstreamCommit` in `pstack/.claude-plugin/plugin.json`.
 
 ### Syncing upstream
 
@@ -102,7 +117,7 @@ git diff "$old" upstream/main -- harness/pstack/claude-code \
 npm test
 ```
 
-Resolve conflicts in the port-owned files above, give any new skill that names the Claude Code adapter the Codex line too (`npm test` fails until it does), add a row to both adapters for any new Cursor name, then set `upstreamVersion` and `upstreamCommit`.
+Resolve conflicts in the port-owned files above, give any new skill that names the Claude Code adapter the Codex and Antigravity lines too (`npm test` fails until it does), add a row to all three adapters for any new Cursor name, then set `upstreamVersion` and `upstreamCommit`. Upstream's `agents/` files are this port's `agents/claude/`, so carry a change to them there.
 
 ### Windows
 

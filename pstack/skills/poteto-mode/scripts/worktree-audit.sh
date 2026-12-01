@@ -64,11 +64,19 @@ fi
 # Transcript dirs. Claude Code: ~/.claude/projects/<slug>/, one per workspace, where <slug> is
 # the workspace path with every character other than a letter or digit turned into '-'. A
 # session run inside a worktree lives under that worktree's slug, not the main checkout's.
-# Codex: ~/.codex/sessions/ (all workspaces; the path match below filters). Any may be absent.
+# Codex: ~/.codex/sessions/ (all workspaces; the path match below filters). Antigravity: one
+# brain/ folder per surface (CLI, app, IDE, and the ACP server T3 Code runs) under ~/.gemini,
+# also all workspaces. T3 Code gives Antigravity its own profile folder, so read those too.
+# CLAUDE_CONFIG_DIR, CODEX_HOME, and GEMINI_HOME replace those homes when set. Any may be absent.
 slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
+claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+codex=${CODEX_HOME:-$HOME/.codex}
+gemini=${GEMINI_HOME:-$HOME/.gemini}
 transcript_dirs() {
-	for cand in "$HOME/.claude/projects/$(slug "$main_wt")" "$HOME/.claude/projects/$(slug "$1")" \
-		"$HOME/.codex/sessions"; do
+	for cand in "$claude/projects/$(slug "$main_wt")" "$claude/projects/$(slug "$1")" \
+		"$codex/sessions" "$gemini/antigravity-cli/brain" "$gemini/antigravity/brain" \
+		"$gemini/antigravity-ide/brain" "$gemini/antigravity-acp/brain" \
+		"$HOME"/.t3/userdata/providers/antigravity/*/antigravity-acp/brain; do
 		[ -d "$cand" ] && printf '%s\n' "$cand"
 	done | sort -u
 }
@@ -114,7 +122,8 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37. Transcripts are
-	# JSON, so a Windows path (C:/x from git) appears there as C:\\x.
+	# JSON, so a Windows path (C:/x from git) appears there as C:\\x. Antigravity keeps its
+	# transcripts under a hidden .system_generated/ folder, hence --hidden.
 	last="-"; last_ts=0
 	wt_json=$(printf '%s' "$wt" | sed 's#/#\\\\#g')
 	transcripts=$(transcript_dirs "$wt")
@@ -123,7 +132,7 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 			ts=$(mtime "$t")
 			[ -n "$ts" ] && [ "$ts" -gt "$last_ts" ] && last_ts=$ts
 		done <<-EOF
-		$(printf '%s\n' "$transcripts" | tr '\n' '\0' | xargs -0 rg -l -F \
+		$(printf '%s\n' "$transcripts" | tr '\n' '\0' | xargs -0 rg -l -F --hidden \
 			-e "${wt}/" -e "${wt}\"" -e "${wt_json}\\\\" -e "${wt_json}\"" 2>/dev/null)
 		EOF
 		[ "$last_ts" -gt 0 ] && last=$(day "$last_ts")

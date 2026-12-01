@@ -1,0 +1,23 @@
+{
+	"pstack": {
+		"PreInvocation": [
+			{
+				"type": "command",
+				"command": "node ./hooks/pstack-hook.mjs antigravity prompt",
+				"timeout": 30
+			}
+		],
+		"PreToolUse": [
+			{
+				"matcher": "invoke_subagent",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node ./hooks/pstack-hook.mjs antigravity subagent",
+						"timeout": 30
+					}
+				]
+			}
+		]
+	}
+}

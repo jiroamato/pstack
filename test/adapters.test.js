@@ -5,7 +5,7 @@ import path from "node:path";
 import { listSkills, PLUGIN_ROOT } from "../lib/install.js";
 
 const SKILLS = path.join(PLUGIN_ROOT, "skills");
-const ADAPTERS = ["claude-code", "codex"];
+const ADAPTERS = ["claude-code", "codex", "antigravity"];
 const PORT_OWNED = new Set(["kiss", "pstack-harness", "make-bot-ui", "deslop", "control-ui", "control-cli"]);
 
 /**
@@ -27,7 +27,8 @@ const TERMS = [
 	{ key: "`resume`", re: /`resume`/ },
 	{ key: "`file_attachments`", re: /file_attachments/ },
 	{ key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-	{ key: "gemini-", re: /\bgemini-\d/ },
+	{ key: "grok-", re: /\bgrok-\d/ },
+	{ key: "gpt-", re: /\bgpt-\d/ },
 	{ key: "inherit-parent", re: /inherit-parent/ },
 	{ key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
 	{ key: ".cursor/skills/", re: /\.cursor\/skills/ },
@@ -36,6 +37,7 @@ const TERMS = [
 	{ key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
 	{ key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
 
+	{ key: "gemini-", re: /\bgemini-\d/ },
 	{ key: "`/loop`", re: /`\/loop`|\/loop until/ },
 	{ key: "`/visualize`", re: /\/visualize/ },
 	{ key: "`create-skill`", re: /`create-skill`/ },
@@ -43,6 +45,7 @@ const TERMS = [
 	{ key: "store", re: /root agent's store/ },
 	{ key: "Custom Mode", re: /Custom Mode/ },
 	{ key: "A different vendor", re: /another vendor|parent's vendor|different vendor/ },
+	{ key: "image-generation tool", re: /image-generation tool/ },
 ];
 const ROUTE_KEY = "Run another pstack skill";
 
@@ -84,16 +87,16 @@ for (const name of ADAPTERS) {
 	});
 }
 
-test("both adapters have the same T3 Code section", () => {
-	const [claude, codex] = ADAPTERS.map((name) => {
+test("every adapter has the same T3 Code section", () => {
+	const [claude, ...others] = ADAPTERS.map((name) => {
 		const adapter = fs.readFileSync(path.join(PLUGIN_ROOT, "docs", "harness", `${name}.md`), "utf8");
 		return adapter.split(/^## /m).find((part) => part.startsWith("T3 Code\n"));
 	});
 	assert.match(claude ?? "", /`gemini-\*`/);
-	assert.equal(codex, claude);
+	for (const other of others) assert.equal(other, claude);
 });
 
-test("every skill that uses a Cursor name links both adapters", () => {
+test("every skill that uses a Cursor name links every adapter", () => {
 	const used = new Set([...cursorNamesBySkill().values()].flat());
 	const unlinked = [...used].filter((skill) => {
 		const text = fs.readFileSync(path.join(SKILLS, skill, "SKILL.md"), "utf8");

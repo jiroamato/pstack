@@ -11,10 +11,10 @@ Usage:
   npx @jiroamato/pstack uninstall [options]
 
 Options:
-  --agent <claude|codex>     which harness to install for
-  --scope <project|global>   this project (cwd) or your home directory
-  --force                    overwrite same-named skills or a pstack folder that pstack did not install
-  --help                     show this text
+  --agent <claude|codex|antigravity>  which harness to install for
+  --scope <project|global>            this project (cwd) or your home directory
+  --force                             overwrite same-named skills or a pstack folder that pstack did not install
+  --help                              show this text
 
 With no options the command asks. Re-running install upgrades in place.`;
 
@@ -60,7 +60,8 @@ async function main() {
 	if (command === "uninstall") {
 		const removed = uninstall({ agent, scope, configDir });
 		if (!removed) return console.log(`Nothing to remove: no pstack install found for ${AGENTS[agent].label} (${scope}).`);
-		return console.log(`Removed ${removed.skills.length} skills and ${removed.agents.length} agents from ${removed.target.skillsRef}.`);
+		const kept = removed.kept > 0 ? ` Kept ${removed.kept} skills there that the ${removed.keptFor.join(" and ")} install also uses.` : "";
+		return console.log(`Removed ${removed.skills.length} skills and ${removed.agents.length} agents from ${removed.target.skillsRef}.${kept}`);
 	}
 
 	let force = values.force;
@@ -75,7 +76,7 @@ async function main() {
 	const verb = result.upgraded ? "Updated" : "Installed";
 	console.log(`${verb} pstack ${VERSION} for ${AGENTS[agent].label}: ${result.skills.length} skills in ${result.target.skillsRef}, ${result.agents.length} agents next to them.`);
 	if (result.hooks) console.log(`Hooks in ${result.target.hooks.settingsRef} keep poteto-mode on through later turns and compaction.`);
-	console.log(agent === "claude" ? nextStepsClaude(scope) : nextStepsCodex());
+	console.log(NEXT_STEPS[agent](scope));
 }
 
 function nextStepsClaude(scope) {
@@ -89,6 +90,15 @@ Next, in a new Claude Code session${where}:
 Skills are not namespaced here, so type /poteto-mode, not /pstack:poteto-mode.`;
 }
 
+function nextStepsAntigravity(scope) {
+	const where = scope === "project" ? " in this project" : "";
+	return `
+Next, start a new Antigravity conversation${where}. Then:
+  /setup-pstack        pick models once
+  /poteto-mode <task>  start any rigorous task, and keep the mode on for the conversation
+  /poteto-mode off     end the mode`;
+}
+
 function nextStepsCodex() {
 	return `
 Next, start a new Codex session. It asks you to review the pstack hooks, now and after each
@@ -97,5 +107,7 @@ update. Choose "Trust all and continue", or run /hooks later. Then:
   $poteto-mode <task>  start any rigorous task, and keep the mode on for the session
   $poteto-mode off     end the mode`;
 }
+
+const NEXT_STEPS = { claude: nextStepsClaude, codex: nextStepsCodex, antigravity: nextStepsAntigravity };
 
 main().catch((error) => fail(error.message));

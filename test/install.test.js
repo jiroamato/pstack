@@ -79,7 +79,7 @@ test("marks shebang scripts executable even when the package lost the bit", { sk
 	const pluginRoot = path.join(path.dirname(cwd), "plugin");
 	const scripts = path.join(pluginRoot, "skills", "demo", "scripts");
 	fs.mkdirSync(scripts, { recursive: true });
-	fs.mkdirSync(path.join(pluginRoot, "agents"));
+	fs.mkdirSync(path.join(pluginRoot, "agents", "claude"), { recursive: true });
 	fs.writeFileSync(path.join(pluginRoot, "skills", "demo", "SKILL.md"), "demo");
 	fs.writeFileSync(path.join(scripts, "run"), "#!/bin/sh\necho ok\n", { mode: 0o644 });
 	fs.writeFileSync(path.join(scripts, "data.txt"), "not a script\n", { mode: 0o644 });
@@ -181,4 +181,64 @@ test("refuses to overwrite a pstack folder it did not install unless forced", ()
 	assert.deepEqual(findConflicts(resolveTarget({ agent: "codex", scope: "project", cwd, home })), [".agents/pstack"]);
 	assert.throws(() => install({ agent: "codex", scope: "project", cwd, home }), /not installed by pstack: \.agents\/pstack/);
 	assert.ok(fs.existsSync(path.join(own, "notes.md")));
+});
+
+test("installs skills, agents, and hooks for Antigravity in a project, and globally under ~/.gemini/config", () => {
+	const { cwd, home } = sandbox();
+	const project = install({ agent: "antigravity", scope: "project", cwd, home });
+	assert.deepEqual(project.agents, ["comment-sicko", "poteto-agent"]);
+	for (const file of ["skills/poteto-mode/SKILL.md", "agents/poteto-agent.md", "pstack/hooks/pstack-hook.mjs", "hooks.json", "pstack-antigravity.json"]) {
+		assert.ok(fs.existsSync(path.join(cwd, ".agents", ...file.split("/"))), file);
+	}
+	const agent = fs.readFileSync(path.join(cwd, ".agents", "agents", "poteto-agent.md"), "utf8");
+	assert.match(agent, /^---\nname: poteto-agent\n[\s\S]*\nmainAgent: false\n---\n/);
+	assert.ok(agent.includes("With no path, read `.agents/skills/poteto-mode/SKILL.md` in the nearest folder up from the working directory that has it."));
+	assert.ok(!fs.existsSync(path.join(home, ".gemini")));
+
+	const global = install({ agent: "antigravity", scope: "global", cwd, home });
+	assert.equal(global.target.skillsRef, "~/.gemini/config/skills");
+	for (const file of ["skills/tdd/SKILL.md", "agents/comment-sicko.md", "pstack/docs/harness/antigravity.md", "hooks.json", "pstack-antigravity.json"]) {
+		assert.ok(fs.existsSync(path.join(home, ".gemini", "config", ...file.split("/"))), file);
+	}
+	const sicko = fs.readFileSync(path.join(home, ".gemini", "config", "agents", "comment-sicko.md"), "utf8");
+	assert.ok(!/^tools:/m.test(sicko), "a tool name the running Antigravity does not know can hang the subagent");
+});
+
+test("a Codex and an Antigravity project install share .agents/skills, and each uninstall keeps what the other uses", () => {
+	const { cwd, home } = sandbox();
+	install({ agent: "codex", scope: "project", cwd, home });
+	const antigravity = resolveTarget({ agent: "antigravity", scope: "project", cwd, home });
+	assert.deepEqual(findConflicts(antigravity), []);
+	install({ agent: "antigravity", scope: "project", cwd, home });
+	const skills = path.join(cwd, ".agents", "skills");
+
+	const codex = uninstall({ agent: "codex", scope: "project", cwd, home });
+	assert.deepEqual(codex.skills, []);
+	assert.equal(codex.kept, listSkills().length);
+	assert.deepEqual(codex.keptFor, ["Antigravity"]);
+	assert.ok(fs.existsSync(path.join(skills, "poteto-mode", "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(cwd, ".agents", "pstack", "hooks", "pstack-hook.mjs")));
+	assert.ok(!fs.existsSync(path.join(cwd, ".codex")));
+
+	uninstall({ agent: "antigravity", scope: "project", cwd, home });
+	assert.ok(!fs.existsSync(path.join(cwd, ".agents")), "nothing is left once both are gone");
+});
+
+test("every plugin manifest carries the package's version", () => {
+	const root = fileURLToPath(new URL("../pstack", import.meta.url));
+	for (const manifest of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json"]) {
+		assert.equal(JSON.parse(fs.readFileSync(path.join(root, manifest), "utf8")).version, VERSION, manifest);
+	}
+});
+
+test("the CLI installs and uninstalls for Antigravity", () => {
+	const { cwd, home } = sandbox();
+	const env = { ...process.env, HOME: home, USERPROFILE: home };
+	delete env.GEMINI_HOME;
+	const out = execFileSync(process.execPath, [BIN, "--agent", "antigravity", "--scope", "global"], { cwd, env, encoding: "utf8" });
+	assert.match(out, /Installed pstack .* for Antigravity: \d+ skills in ~\/\.gemini\/config\/skills/);
+	assert.match(out, /\/poteto-mode <task>/);
+	const gone = execFileSync(process.execPath, [BIN, "uninstall", "--agent", "antigravity", "--scope", "global"], { cwd, env, encoding: "utf8" });
+	assert.match(gone, /Removed \d+ skills and 2 agents/);
+	assert.ok(!fs.existsSync(path.join(home, ".gemini", "config")), "the folders the install made go with it");
 });
