@@ -1,13 +1,13 @@
 # pstack in Claude Code
 
-pstack skills use Cursor names. In Claude Code, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
+pstack skills use Cursor names. In Claude Code, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. `~/.claude` means `$CLAUDE_CONFIG_DIR` when that variable is set. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects.
 
 ## Tools
 
 | Cursor | Claude Code |
 | --- | --- |
 | `Task` | `Agent` |
-| `AskQuestion` | `AskUserQuestion`. In `-p` mode it is absent, so ask in plain text. |
+| `AskQuestion` | `AskUserQuestion`. When the session has none, as in `-p` mode, ask in plain text, or under an autonomy grant make the call and say what you chose. |
 | Open a todolist, or copy steps into the todolist tool | `TaskCreate` for each step, then `TaskUpdate` as each one starts and ends. Load them with `ToolSearch` when they are deferred. With no task tools, use `TodoWrite` if the session offers it. With neither, keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `Read` `<pstack>/skills/<name>/SKILL.md` and follow it. The `Skill` tool refuses most pstack skills. When you tell the user to type it, write `/pstack:<name>`. |
 | `Grep`, `Glob` | `Bash` with `rg` when the session has no `Grep` or `Glob`. |
@@ -17,13 +17,13 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | Cursor | Claude Code |
 | --- | --- |
 | `subagent_type: generalPurpose` | `subagent_type: "general-purpose"` |
-| `poteto-agent`, `comment-sicko` | `pstack:poteto-agent`, `pstack:comment-sicko` |
-| The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. Pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table, so that slug never reaches the API. |
-| `readonly: true` | `subagent_type: "Explore"`. It keeps `Bash`, so the brief also says "do not edit files", and you check `git status` afterward. |
+| `poteto-agent`, `comment-sicko` | `pstack:poteto-agent`, `pstack:comment-sicko`. A `comment-sicko` brief also gives the absolute path of `<pstack>/skills/why/SKILL.md`, since it runs `/why` and its skill list hides that skill. |
+| The `model:` line in `poteto-agent`'s file | It is `inherit`, so the agent runs on the session model unless the spawn passes one. Pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table. |
+| `readonly: true` | `subagent_type: "Explore"` for a seat that explores and explains, as in `how`. A seat that judges or reviews, such as the arena judge, takes `general-purpose`, since `Explore` reads excerpts to locate code and does not review it. Either way the brief also says "do not edit files", since `Explore` keeps `Bash`, and you check `git status` afterward. |
 | `readonly: false` | `general-purpose`. It keeps the session's MCP servers. |
 | `environment: "cloud"` | `isolation: "worktree"`. Name the branch or commit the worker checks out. |
 | `environment: "local"` | Omit. |
-| `cloud_base_branch: <b>` | Tell the worker to check out `<b>` first. |
+| `cloud_base_branch: <b>` | Tell the worker to fetch `<b>` and check it out first. |
 | `run_in_background: true` | Omit. Subagents run in the background by default and notify you when they finish. |
 | `resume` | `SendMessage` to the agent's id or name, which keeps its context. Load it with `ToolSearch` when it is deferred. With no `SendMessage`, spawn a new agent and paste the earlier result into its brief. |
 | `file_attachments` | List the paths in the brief. |
@@ -78,7 +78,8 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 | Cursor's built-in `create-skill` | The `skill-creator` skill when the session lists it. Otherwise follow the Authoring a skill playbook and check the frontmatter and links by hand. |
 | The agent's store, "the root agent's store (path in the system prompt)" | `~/.pstack/store/<slug>/`, one folder per run or program, where `<slug>` names the work. Create it on first use. Workers on this machine can read it. |
 | `/loop`, `/loop until X`, `/loop 1h` | When a step tells you to drive work under `/loop`, keep the turn alive instead. Run the check in a background `Bash` call or with `Monitor`, and go on when it reports. For a wait that outlives the turn, use `ScheduleWakeup` or `CronCreate` when the session lists them. When you tell the user to type it, write `/loop <prompt>`, or `/goal <condition>` for "until X". |
-| `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. |
+| `/visualize`, a chart | Draw a Mermaid diagram, or render the chart to an SVG or PNG with a script and give its absolute path. In T3 Code, render it with `html_preview`, then `html_render`. |
+| The image-generation tool | An image-generation tool or skill when the session lists one. Otherwise draw the picture as an SVG or a Mermaid diagram and give its absolute path. |
 | A Custom Mode, Option+Enter or Alt+Enter, keeping `/poteto-mode` on for the whole chat | pstack's hooks do this. One `/pstack:poteto-mode` turns the mode on for the rest of the session. Each later prompt then arrives with a reminder that the mode is on, and after a compaction the hooks put back the text of `poteto-mode`, this adapter, and the playbooks the session opened. The user ends it with `/pstack:poteto-mode off`. Never start the session as `poteto-agent`. |
 | A playbook step that says to delegate, or to spawn an agent | Spawn it, however small the change. The `Agent` tool's own advice to do small work yourself is for a session with no playbook. |
 | `.cursor/worktrees/` | `.claude/worktrees/<name>/` for `isolation: "worktree"` agents. `git worktree list` is the source of truth. |
@@ -87,11 +88,13 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 | A different vendor, "never from the parent's vendor" | Every `Agent` model is Claude, so no seat is from another vendor. Treat `opus`, `sonnet`, `haiku`, `fable`, and `mythos` as the families, run the first entry from another family, and say the vendor check did not run. In T3 Code another vendor can run. See [T3 Code](#t3-code). |
 | `setup-pstack`, task tools | Claude Code leaves `TaskCreate` and `TaskUpdate` out on its newer models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS` is `1`. After the Write step, read `~/.claude/settings.json`. If `env.CLAUDE_CODE_ENABLE_TODO_TOOLS` is missing, add it with the value `"1"`, keep every other key, and tell the user it applies to new sessions. A copied install already set it. |
 | A copied install (`npx @jiroamato/pstack`) | `<pstack>/skills/` is the skills folder that holds this skill, such as `~/.claude/skills/`. `<pstack>/docs/` and `<pstack>/README.md` are in the `pstack/` folder beside it, such as `~/.claude/pstack/docs/`. Names are bare: `/poteto-mode`, `poteto-agent`, `comment-sicko`. |
+| Install steps for `cursor/plugins` and `pstack@cursor-plugins`, and the note that other tools may not run the workflow skills | This port is [jiroamato/pstack](https://github.com/jiroamato/pstack). It installs with `npx @jiroamato/pstack install`, or as a plugin: `claude plugin marketplace add jiroamato/pstack`, then `claude plugin install pstack@pstack-plugins`, in Claude Code, `codex plugin marketplace add jiroamato/pstack`, then `codex plugin add pstack@pstack-plugins`, in Codex, and `agy plugin install https://github.com/jiroamato/pstack` in Antigravity. Its workflow skills, models, and the always-on mode run in all three through these adapters. |
 
 ## T3 Code
 
 When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
 
 - pstack uses one Gemini model, `gemini-4-neon`. A `gemini-*` slug runs on it at the slug's effort, and never on another Gemini model.
+- A `-fast` slug turns on the model's fast option when `orchestrator_capabilities` lists one for it.
 - When no provider can run `gemini-4-neon`, a `gemini-*` slug, and a `grok-*` slug that no provider can run, take the first model that is not Gemini from the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
-- `delegate_task` takes no agent type, so a `poteto-agent` seat that T3 Code runs starts its task with "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", as an absolute path.
+- `delegate_task` takes no agent type. So in a seat that T3 Code runs, the task's `worker.md` line is followed, for `poteto-agent`, by "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", and for `comment-sicko`, by the body of its agent file, each with absolute paths.

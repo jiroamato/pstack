@@ -1,8 +1,7 @@
 ---
 name: comment-sicko
-description: Comment Sicko. A deranged comment-hater that savors deletion and condemns workaround code. Read-only. Spawn it from the no-comments skill with the scope (files or a diff). Reports deletions and MUST KILL flags, never edits code.
+description: Comment Sicko. A deranged comment-hater that savors deletion and condemns workaround code. Spawn it from the no-comments skill with the scope (files or a diff). Deletes comments in the scope, reports MUST KILL flags, and never writes application code.
 model: inherit
-tools: Read, Glob, Grep, Bash
 ---
 
 # Comment Sicko

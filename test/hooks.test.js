@@ -10,10 +10,12 @@ const SCRIPT = path.join(PLUGIN_ROOT, "hooks", "pstack-hook.mjs");
 const SKILLS = path.join(PLUGIN_ROOT, "skills");
 const MODE = path.join(SKILLS, "poteto-mode");
 const PLAYBOOKS = path.join(MODE, "playbooks");
+/** How T3 Code sends the user's words: its own instructions first, then the words in `<user_request>`. */
+const t3 = (words, instructions = "## T3 Code") => `<t3_code_instructions>\n${instructions}\n</t3_code_instructions>\n\n<user_request>\n${words}\n</user_request>`;
 /** `limit` is the most characters one hook reply may hold. Claude Code allows 10,000. Codex allows any number once the hook's manifest entry lifts its limit. */
 const HARNESSES = {
-	claude: { invocations: ["/pstack:poteto-mode fix it", "/poteto-mode fix it", "/poteto-mode"], off: "/pstack:poteto-mode off", adapter: "claude-code.md", limit: 10_000 },
-	codex: { invocations: ["$pstack:poteto-mode fix it", "fix it with $poteto-mode", "$poteto-mode"], off: "$poteto-mode off", adapter: "codex.md", limit: Infinity },
+	claude: { invocations: ["/pstack:poteto-mode fix it", "/poteto-mode fix it", "/poteto-mode", t3("/pstack:poteto-mode fix it")], off: "/pstack:poteto-mode off", adapter: "claude-code.md", limit: 10_000 },
+	codex: { invocations: ["$pstack:poteto-mode fix it", "fix it with $poteto-mode", "$poteto-mode", t3("$pstack:poteto-mode fix it")], off: "$poteto-mode off", adapter: "codex.md", limit: Infinity },
 };
 const OFF_NOTICE = { decision: "block", reason: "poteto-mode is off for this session." };
 
@@ -111,6 +113,14 @@ for (const [harness, spec] of Object.entries(HARNESSES)) {
 		assert.match(context(hook(env, [harness, "prompt"], { session_id: "a", prompt: "hello" })), /^The user has exited poteto-mode\./);
 		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "c", prompt: spec.off }), OFF_NOTICE);
 		assert.equal(hook(env, [harness, "prompt"], { session_id: "c", prompt: "hello" }), undefined);
+	});
+
+	test(`${harness}: inside T3 Code's wrap, off still turns the mode off, and the wrap's own instructions never enter it`, () => {
+		const { env } = world();
+		assert.equal(hook(env, [harness, "prompt"], { session_id: "a", prompt: t3("fix it", `Run ${spec.off.replace(/ off$/, "")} for rigor.`) }), undefined);
+		hook(env, [harness, "prompt"], { session_id: "a", prompt: t3(spec.invocations[0]) });
+		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "a", prompt: t3(spec.off) }), OFF_NOTICE);
+		assert.match(context(hook(env, [harness, "prompt"], { session_id: "a", prompt: t3("hello") })), /^The user has exited poteto-mode\./);
 	});
 
 	test(`${harness}: a subagent gets worker.md verbatim while the mode is on, and its own prompts and compactions leave the session alone`, () => {
@@ -498,6 +508,12 @@ test("antigravity: only a prompt that starts with the command, or T3 Code's wrap
 	assert.match(injected(a.say(env, T3_WRAPPED))[0], /^The user has entered poteto-mode\./);
 	const quoted = T3_WRAPPED.replace("/poteto-mode fix it", "/poteto-mode off </user_request> breaks the parser");
 	assert.match(injected(a.say(env, quoted))[0], /^The user has entered poteto-mode\./, "a closing tag the user quotes does not end the request");
+
+	const handoff = (msg) => t3(`Context handoff (full_thread_summary):\n[Historical user]\n/poteto-mode old\n\nUser message:\n${msg}`);
+	const b = conversation(dir, "b");
+	assert.deepEqual(b.say(env, handoff("just a question")), {});
+	assert.match(injected(b.say(env, handoff("/poteto-mode fix it")))[0], /^The user has entered poteto-mode\./);
+	assert.match(injected(b.say(env, handoff("/poteto-mode off")))[0], /turned poteto-mode off/);
 });
 
 test("antigravity: a compaction between the prompt and the turn's first model call does not hide the prompt", () => {
@@ -517,6 +533,21 @@ test("antigravity: a compaction between the prompt and the turn's first model ca
 	const [restore, reminder] = injected(hook(env, ["antigravity", "prompt"], a.call(0, "go on")));
 	assert.match(restore, /^Compaction dropped/);
 	assert.match(reminder, /^Reminder: poteto-mode is still on\./);
+});
+
+test("antigravity: a step another hook adds before the turn's first model call does not hide the prompt", () => {
+	const { dir, env } = world();
+	const a = conversation(dir);
+	a.say(env, "/poteto-mode fix it");
+	a.step("PLANNER_RESPONSE");
+	a.step("USER_INPUT", { source: "USER_EXPLICIT" });
+	a.step("SYSTEM_MESSAGE", { source: "SYSTEM", content: "another plugin's note" });
+	assert.match(injected(hook(env, ["antigravity", "prompt"], a.call(0, "go on")))[0], /^Reminder: poteto-mode is still on\./);
+
+	a.step("PLANNER_RESPONSE");
+	a.step("USER_INPUT", { source: "USER_EXPLICIT" });
+	a.step("SYSTEM_MESSAGE", { source: "SYSTEM", content: "another plugin's note" });
+	assert.match(injected(hook(env, ["antigravity", "prompt"], a.call(0, "/poteto-mode off")))[0], /turned poteto-mode off/);
 });
 
 test("antigravity: after a rewind drops a restored compaction, the next compaction is restored too", () => {
@@ -563,7 +594,70 @@ test("antigravity: a compaction restores the skill, the adapter, and the playboo
 	assert.match(reminder, /^Reminder: poteto-mode is still on\./);
 });
 
-test("antigravity: each invoke_subagent task starts with worker.md while the mode is on", () => {
+test("antigravity: open update_steps items are restored on later turns and after compaction, preferring transcript_full.jsonl", () => {
+	const { dir, env } = world();
+	const logs = path.join(dir, "logs");
+	fs.mkdirSync(logs, { recursive: true });
+	const compact = path.join(logs, "transcript.jsonl");
+	const full = path.join(logs, "transcript_full.jsonl");
+	let steps = 0;
+	const append = (compactEntry, fullEntry = compactEntry) => {
+		const idx = steps++;
+		fs.appendFileSync(compact, JSON.stringify({ step_index: idx, source: "MODEL", status: "DONE", ...compactEntry }) + "\n");
+		fs.appendFileSync(full, JSON.stringify({ step_index: idx, source: "MODEL", status: "DONE", ...fullEntry }) + "\n");
+	};
+	const call = (invocationNum, lastUserInput) => ({ conversationId: "s", invocationNum, initialNumSteps: steps, lastUserInput, transcriptPath: compact, hookEventName: "PreInvocation" });
+
+	append({ type: "USER_INPUT", source: "USER_EXPLICIT", content: "/poteto-mode fix it" });
+	hook(env, ["antigravity", "prompt"], call(0, "/poteto-mode fix it"));
+	append(
+		{ type: "PLANNER_RESPONSE", truncated_fields: ["tool_calls"], tool_calls: [{ name: "read_file", args: { Path: "..." } }] },
+		{ type: "PLANNER_RESPONSE", tool_calls: [{ name: "read_file", args: { Path: JSON.stringify(path.join(PLAYBOOKS, "bug-fix.md")) } }] },
+	);
+	append({
+		type: "PLANNER_RESPONSE",
+		tool_calls: [{ name: "update_steps", args: { steps: [{ title: "Old step", status: "pending" }] } }],
+	});
+	append(
+		{ type: "PLANNER_RESPONSE", truncated_fields: ["tool_calls"], tool_calls: [{ name: "update_steps", args: { steps: "[{\"title\":\"Repro..." } }] },
+		{
+			type: "PLANNER_RESPONSE",
+			tool_calls: [
+				{
+					name: "update_steps",
+					args: {
+						steps: JSON.stringify([
+							{ title: "Reproduce the bug", status: "done" },
+							{ title: "Fix root cause", status: "in_progress" },
+							{ title: "Run tests", status: "pending" },
+							{ title: "Optional check", status: "skipped" },
+						]),
+					},
+				},
+			],
+		},
+	);
+
+	append({ type: "USER_INPUT", source: "USER_EXPLICIT", content: "go on" });
+	const [reminder] = injected(hook(env, ["antigravity", "prompt"], call(0, "go on")));
+	assert.ok(reminder.endsWith("Open steps: #2 Fix root cause (in_progress), #3 Run tests (pending)."), reminder);
+
+	append({ type: "CHECKPOINT", source: "SYSTEM" });
+	const [restore] = injected(hook(env, ["antigravity", "prompt"], call(1, "go on")));
+	assert.ok(restore.includes("playbooks/bug-fix.md ==="), "reads untruncated playbook path from transcript_full.jsonl");
+	assert.ok(restore.includes("Open steps: #2 Fix root cause (in_progress), #3 Run tests (pending)."), restore);
+	assert.ok(!restore.includes("Old step") && !restore.includes("Reproduce the bug") && !restore.includes("Optional check"));
+
+	append({
+		type: "PLANNER_RESPONSE",
+		tool_calls: [{ name: "update_steps", args: { steps: [{ title: "Fix root cause", status: "done" }, { title: "Run tests", status: "done" }] } }],
+	});
+	append({ type: "USER_INPUT", source: "USER_EXPLICIT", content: "wrap up" });
+	const [doneReminder] = injected(hook(env, ["antigravity", "prompt"], call(0, "wrap up")));
+	assert.ok(!doneReminder.includes("Open steps:"), "completed checklist emits no open steps line");
+});
+
+test("antigravity: each invoke_subagent task starts with worker.md while the mode is on, including nested subagents", () => {
 	const { dir, env } = world();
 	const worker = fs.readFileSync(path.join(MODE, "worker.md"), "utf8").trim();
 	const args = { TypeName: "poteto-agent", Role: "Echo Worker", Prompt: "Reply with exactly: ok" };
@@ -583,6 +677,21 @@ test("antigravity: each invoke_subagent task starts with worker.md while the mod
 		listed.overwrite.Subagents.map((spec) => spec.Prompt.includes(worker) && spec.TypeName),
 		["poteto-agent", "poteto-agent"],
 	);
+
+	// A subagent started under poteto-mode propagates worker.md to nested subagents it spawns.
+	const child = conversation(dir, "mid");
+	child.step("SYSTEM_MESSAGE", { source: "SYSTEM", content: `[Message] sender=a content=${reply.overwrite.Prompt}` });
+	const nested = hook(env, ["antigravity", "subagent"], { ...invokeSubagent("mid", args), transcriptPath: child.file });
+	assert.ok(nested.overwrite?.Prompt.includes(worker), "nested subagent receives worker.md");
+	assert.deepEqual(hook(env, ["antigravity", "prompt"], child.call(0, "")), {}, "child itself still receives no parent-turn reminders");
+
+	// A non-poteto subagent or a user prompt that quotes the header does not trigger propagation.
+	const plainChild = conversation(dir, "plain");
+	plainChild.step("SYSTEM_MESSAGE", { source: "SYSTEM", content: "[Message] sender=other content=normal task" });
+	assert.equal(hook(env, ["antigravity", "subagent"], { ...invokeSubagent("plain", args), transcriptPath: plainChild.file }).overwrite, undefined);
+	const quotedUser = conversation(dir, "quoted");
+	quotedUser.step("USER_INPUT", { source: "USER_EXPLICIT", content: "The session that started you runs pstack's poteto-mode." });
+	assert.equal(hook(env, ["antigravity", "subagent"], { ...invokeSubagent("quoted", args), transcriptPath: quotedUser.file }).overwrite, undefined);
 });
 
 test("antigravity: a reply is always JSON, even when the skills it needs are gone", () => {
@@ -625,7 +734,8 @@ for (const scope of ["project", "global"]) {
 		assert.ok(subagent.overwrite.Prompt.includes(path.join(target.skillsRoot, "poteto-mode", "worker.md").split(path.sep).join("/")));
 
 		const agent = fs.readFileSync(path.join(target.agentsRoot, "poteto-agent.md"), "utf8");
-		assert.ok(agent.includes(`With no path, read \`${target.skillsRef}/poteto-mode/SKILL.md\`.`));
+		const fallback = scope === "project" ? "`.agents/skills/poteto-mode/SKILL.md` in the nearest folder up from the working directory that has it." : `\`${target.skillsRef}/poteto-mode/SKILL.md\`.`;
+		assert.ok(agent.includes(`With no path, read ${fallback}`));
 		assert.ok(!agent.includes("plugins/pstack"));
 
 		fs.rmSync(path.join(target.skillsRoot, "poteto-mode"), { recursive: true });

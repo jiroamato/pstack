@@ -27,7 +27,8 @@ const TERMS = [
 	{ key: "`resume`", re: /`resume`/ },
 	{ key: "`file_attachments`", re: /file_attachments/ },
 	{ key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-	{ key: "gemini-", re: /\bgemini-\d/ },
+	{ key: "grok-", re: /\bgrok-\d/ },
+	{ key: "gpt-", re: /\bgpt-\d/ },
 	{ key: "inherit-parent", re: /inherit-parent/ },
 	{ key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
 	{ key: ".cursor/skills/", re: /\.cursor\/skills/ },
@@ -36,6 +37,7 @@ const TERMS = [
 	{ key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
 	{ key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
 
+	{ key: "gemini-", re: /\bgemini-\d/ },
 	{ key: "`/loop`", re: /`\/loop`|\/loop until/ },
 	{ key: "`/visualize`", re: /\/visualize/ },
 	{ key: "`create-skill`", re: /`create-skill`/ },
@@ -43,6 +45,7 @@ const TERMS = [
 	{ key: "store", re: /root agent's store/ },
 	{ key: "Custom Mode", re: /Custom Mode/ },
 	{ key: "A different vendor", re: /another vendor|parent's vendor|different vendor/ },
+	{ key: "image-generation tool", re: /image-generation tool/ },
 ];
 const ROUTE_KEY = "Run another pstack skill";
 

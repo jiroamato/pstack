@@ -192,7 +192,7 @@ test("installs skills, agents, and hooks for Antigravity in a project, and globa
 	}
 	const agent = fs.readFileSync(path.join(cwd, ".agents", "agents", "poteto-agent.md"), "utf8");
 	assert.match(agent, /^---\nname: poteto-agent\n[\s\S]*\nmainAgent: false\n---\n/);
-	assert.ok(agent.includes("With no path, read `./.agents/skills/poteto-mode/SKILL.md`."));
+	assert.ok(agent.includes("With no path, read `.agents/skills/poteto-mode/SKILL.md` in the nearest folder up from the working directory that has it."));
 	assert.ok(!fs.existsSync(path.join(home, ".gemini")));
 
 	const global = install({ agent: "antigravity", scope: "global", cwd, home });
