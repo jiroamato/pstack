@@ -40,7 +40,7 @@ const HARNESSES = {
 		command: (install) => (install.plugin ? "/pstack:poteto-mode" : "/poteto-mode"),
 		/** Claude Code runs its `compact` session hooks in the process that compacted. */
 		restores: (source) => source === "compact",
-		tasks: (session) => path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"), "tasks", session),
+		openWork: openTasks,
 		/** Claude Code reads this variable the way it reads its other switches. */
 		steps: () =>
 			/^(1|true|yes|on)$/i.test(process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS ?? "")
@@ -69,7 +69,7 @@ const HARNESSES = {
 		 */
 		restores: (source, marker) =>
 			source === "compact" ? !(marker.compacted && marker.resumed === marker.compacted) : source === "resume" && Boolean(marker.compacted) && marker.restored !== marker.compacted,
-		tasks: () => undefined,
+		openWork: (session, transcript) => openPlan(transcript),
 		steps: () => "copy its steps into `update_plan` when the session lists it. Otherwise copy them into a numbered checklist in your reply, and show it again in your final reply with each step ticked or marked `n/a` with its reason",
 		readWith: "",
 		/** Codex loads no rule file, so the hooks point at the models file and restore it. */
@@ -87,7 +87,7 @@ const HARNESSES = {
 		},
 		/** Antigravity names a plugin skill's command without the plugin, so both installs type the bare name. */
 		command: () => "/poteto-mode",
-		tasks: () => undefined,
+		openWork: (session, transcript) => openSteps(transcript),
 		steps: () => "copy its steps into `update_steps`, and set each step's status as it starts and ends. If the session has no `update_steps`, keep the steps as a checklist in each reply",
 		readWith: "",
 		/** Antigravity rereads the models rule in `config/rules/` before every turn. */
@@ -98,15 +98,20 @@ const EVENTS = { prompt: "UserPromptSubmit", restore: "SessionStart", subagent: 
 
 /**
  * An app can wrap the user's words in its own instructions, as T3 Code does: the prompt opens with its
- * instructions, then `<user_request>`. A provider handoff also puts a `Context handoff (...)` summary before
- * `User message:`. The words run to the last closing tag, so a tag the user quotes stays theirs.
+ * instructions, then `<user_request>`. A task T3 Code delegates opens the request with a note on which agent sent
+ * it and, for some roles, a line naming the child's role. A provider handoff also puts a `Context handoff (...)`
+ * summary before `User message:`, and that message can carry the delegation note too. The words run to the last
+ * closing tag, so a tag the user quotes stays theirs.
  */
+const DELEGATED = /^\[T3 Code: [^\n]*?sent this message, not the user\.\]\s*(?:Act as the [^\n]* sub-agent for this task\.\s*)?/;
+const undelegated = (text) => text.trim().replace(DELEGATED, "");
+
 function userRequest(prompt) {
-	const unwrapped = (/^\s*(?:<t3_code_instructions>[\s\S]*?<\/t3_code_instructions>\s*)?<user_request>([\s\S]*)<\/user_request>/.exec(prompt)?.[1] ?? prompt).trim();
+	const unwrapped = undelegated(/^\s*(?:<t3_code_instructions>[\s\S]*?<\/t3_code_instructions>\s*)?<user_request>([\s\S]*)<\/user_request>/.exec(prompt)?.[1] ?? prompt);
 	if (unwrapped.startsWith("Context handoff (")) {
 		const marker = "\nUser message:\n";
 		const index = unwrapped.lastIndexOf(marker);
-		if (index !== -1) return unwrapped.slice(index + marker.length).trim();
+		if (index !== -1) return undelegated(unwrapped.slice(index + marker.length));
 	}
 	return unwrapped;
 }
@@ -203,18 +208,56 @@ function openSteps(transcript) {
 			if (Array.isArray(steps)) latest = steps;
 		}
 	}
-	if (!latest) return "";
-	const open = latest
-		.map((step, index) => ({ id: index + 1, title: step?.title, status: step?.status }))
+	return stepLine(latest?.map((step) => ({ title: step?.title, status: step?.status })));
+}
+
+/** The pending and in-progress steps of a plan, numbered by their place in it. */
+function stepLine(plan) {
+	const open = (plan ?? [])
+		.map((step, index) => ({ ...step, id: index + 1 }))
 		.filter((step) => step.title && (step.status === "pending" || step.status === "in_progress"))
 		.map((step) => `#${step.id} ${step.title} (${step.status})`);
 	return open.length > 0 ? `Open steps: ${open.join(", ")}.` : "";
 }
 
-function taskLine(harness, session, transcript) {
-	if (harness.name === "Antigravity") return openSteps(transcript);
-	const dir = harness.tasks(session);
-	if (!dir || !fs.existsSync(dir)) return "";
+/** A JavaScript or JSON string literal's text, or undefined when JSON cannot read it. */
+function stringLiteral(literal) {
+	try {
+		return JSON.parse(literal);
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Pending and in-progress steps from the latest `update_plan` call in a Codex rollout. A direct call passes JSON,
+ * and a call from Codex's `exec` tool is JavaScript, so each plan item is read as an object with no nested braces.
+ */
+function openPlan(transcript) {
+	if (!transcript || !fs.existsSync(transcript)) return "";
+	let latest;
+	for (const line of fs.readFileSync(transcript, "utf8").split("\n")) {
+		if (!line.includes("update_plan")) continue;
+		const direct = line.includes('"name":"update_plan"');
+		for (const input of toolInputs(line)) {
+			const at = input.lastIndexOf("update_plan(");
+			if (!direct && at === -1) continue;
+			const plan = [...input.slice(Math.max(at, 0)).matchAll(/\{[^{}]*\}/g)]
+				.map(([item]) => ({
+					title: stringLiteral(/["']?step["']?\s*:\s*("(?:[^"\\\n]|\\.)*")/.exec(item)?.[1]),
+					status: /["']?status["']?\s*:\s*"(\w+)"/.exec(item)?.[1],
+				}))
+				.filter((step) => step.title && step.status);
+			if (plan.length > 0) latest = plan;
+		}
+	}
+	return stepLine(latest);
+}
+
+/** Open tasks from Claude Code's task files for this session. */
+function openTasks(session) {
+	const dir = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"), "tasks", session);
+	if (!fs.existsSync(dir)) return "";
 	const open = fs
 		.readdirSync(dir)
 		.filter((name) => name.endsWith(".json"))
@@ -343,7 +386,7 @@ function restoreParts({ harness, install, session, transcript }) {
 		})),
 	);
 	const where = { text: pointers(harness, install) };
-	const tasks = { text: taskLine(harness, session, transcript) };
+	const tasks = { text: harness.openWork(session, transcript) };
 	const also = (files) => ({
 		text:
 			files.length > 0
@@ -393,7 +436,7 @@ function capsule(harness, install, session, entering, transcript) {
 			? `The user has entered poteto-mode. Follow the skill instructions in "${skill}" until the user exits the mode. Do not drift back to default agent behavior.`
 			: `Reminder: poteto-mode is still on. Follow that skill on this turn. Do not drop it because the request looks small or you already have context. Do not drift back to default agent behavior. If you cannot state the skill's hard rules, read "${skill}"${harness.readWith} before acting.`,
 		entering ? pointers(harness, install) : "",
-		taskLine(harness, session, transcript),
+		harness.openWork(session, transcript),
 	]
 		.filter(Boolean)
 		.join("\n");
@@ -580,7 +623,7 @@ function respond({ harnessName, event, part, input }) {
 		if (!invoked && !marker) return undefined;
 		if (!marker) dropStaleMarkers(session);
 		writeMarker(session, { harness: harnessName, since: marker && !marker.exited ? marker.since : new Date().toISOString() });
-		return context(capsule(harness, install, session, Boolean(invoked)));
+		return context(capsule(harness, install, session, Boolean(invoked), input.transcript_path));
 	}
 
 	const marker = readMarker(session);

@@ -28,7 +28,7 @@
 				"category": "Developer Tools",
 				"capabilities": ["Read", "Write"],
 				"websiteURL": "https://github.com/jiroamato/pstack",
-				"defaultPrompt": ["Use $poteto-mode to fix this bug. Reproduce first, then fix and verify."],
+				"defaultPrompt": ["Use $pstack:poteto-mode to fix this bug. Reproduce first, then fix and verify."],
 				"logo": "./assets/logo.png"
 			}
 		}
