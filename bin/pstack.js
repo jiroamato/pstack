@@ -13,7 +13,7 @@ Usage:
 Options:
   --agent <claude|codex|antigravity>  which harness to install for
   --scope <project|global>            this project (cwd) or your home directory
-  --force                             overwrite same-named skills or a pstack folder that pstack did not install
+  --force                             overwrite same-named skills, agents, or a pstack folder that pstack did not install
   --help                              show this text
 
 With no options the command asks. Re-running install upgrades in place.`;
@@ -99,10 +99,17 @@ Next, start a new Antigravity conversation${where}. Then:
   /poteto-mode off     end the mode`;
 }
 
-function nextStepsCodex() {
+function nextStepsCodex(scope) {
+	const start =
+		scope === "project"
+			? `Next, start a new Codex session in this project. Trust the project when it asks, since Codex
+ignores the hooks of a project it does not trust (codex exec --trust saves the trust). Codex
+then asks you to review the pstack hooks, now and after each update. Choose "Trust all and
+continue", or run /hooks later. Then:`
+			: `Next, start a new Codex session. It asks you to review the pstack hooks, now and after each
+update. Choose "Trust all and continue", or run /hooks later. Then:`;
 	return `
-Next, start a new Codex session. It asks you to review the pstack hooks, now and after each
-update. Choose "Trust all and continue", or run /hooks later. Then:
+${start}
   $setup-pstack        pick models once
   $poteto-mode <task>  start any rigorous task, and keep the mode on for the session
   $poteto-mode off     end the mode`;

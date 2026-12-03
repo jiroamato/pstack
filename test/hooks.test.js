@@ -12,6 +12,8 @@ const MODE = path.join(SKILLS, "poteto-mode");
 const PLAYBOOKS = path.join(MODE, "playbooks");
 /** How T3 Code sends the user's words: its own instructions first, then the words in `<user_request>`. */
 const t3 = (words, instructions = "## T3 Code") => `<t3_code_instructions>\n${instructions}\n</t3_code_instructions>\n\n<user_request>\n${words}\n</user_request>`;
+/** How T3 Code sends a task it delegates: a note on which agent sent it, and a line naming the child's role, before the task. */
+const delegated = (words) => t3(`[T3 Code: the agent in T3 thread "parent" sent this message, not the user.]\n\nAct as the test sub-agent for this task.\n\n${words}`);
 /** `limit` is the most characters one hook reply may hold. Claude Code allows 10,000. Codex allows any number once the hook's manifest entry lifts its limit. */
 const HARNESSES = {
 	claude: { invocations: ["/pstack:poteto-mode fix it", "/poteto-mode fix it", "/poteto-mode", t3("/pstack:poteto-mode fix it")], off: "/pstack:poteto-mode off", adapter: "claude-code.md", limit: 10_000 },
@@ -121,6 +123,25 @@ for (const [harness, spec] of Object.entries(HARNESSES)) {
 		hook(env, [harness, "prompt"], { session_id: "a", prompt: t3(spec.invocations[0]) });
 		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "a", prompt: t3(spec.off) }), OFF_NOTICE);
 		assert.match(context(hook(env, [harness, "prompt"], { session_id: "a", prompt: t3("hello") })), /^The user has exited poteto-mode\./);
+	});
+
+	test(`${harness}: a task T3 Code delegates enters and leaves the mode like the user's own prompt`, () => {
+		const { env } = world();
+		assert.equal(hook(env, [harness, "prompt"], { session_id: "a", prompt: delegated("fix it") }), undefined);
+		assert.match(context(hook(env, [harness, "prompt"], { session_id: "a", prompt: delegated(spec.invocations[0]) })), /^The user has entered poteto-mode\./);
+		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "a", prompt: delegated(spec.off) }), OFF_NOTICE);
+
+		const bare = (words) => delegated(words).replace(/^[\s\S]*<user_request>\n|\n<\/user_request>$/g, "");
+		const handoff = (words) => t3(`Context handoff (full_thread_summary):\n[Historical user]\nfix it\n\nUser message:\n${bare(words)}`);
+		assert.match(context(hook(env, [harness, "prompt"], { session_id: "b", prompt: handoff(spec.invocations[0]) })), /^The user has entered poteto-mode\./);
+		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "b", prompt: handoff(spec.off) }), OFF_NOTICE, "a delegation note after a handoff is not the user's words");
+
+		assert.match(context(hook(env, [harness, "prompt"], { session_id: "c", prompt: bare(spec.invocations[0]) })), /^The user has entered poteto-mode\./);
+		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "c", prompt: bare(spec.off) }), OFF_NOTICE, "a delegation note without T3 Code's wrapper is not the user's words");
+
+		const roleless = (words) => t3(`[T3 Code: the agent in T3 thread "fix [wip]" sent this message, not the user.]\n\n${words}`);
+		assert.match(context(hook(env, [harness, "prompt"], { session_id: "d", prompt: roleless(spec.invocations[0]) })), /^The user has entered poteto-mode\./);
+		assert.deepEqual(hook(env, [harness, "prompt"], { session_id: "d", prompt: roleless(spec.off) }), OFF_NOTICE, "a note with no role line, from a thread whose title has brackets, is not the user's words");
 	});
 
 	test(`${harness}: a subagent gets worker.md verbatim while the mode is on, and its own prompts and compactions leave the session alone`, () => {
@@ -262,6 +283,29 @@ test("codex: the restore waits for a compaction, also covers one that ended the 
 	assert.deepEqual(restored(env, "codex", { ...resume, source: "compact" }), []);
 });
 
+test("codex: the reminder and the restore list the open steps of the latest update_plan call", () => {
+	const { dir, env } = world();
+	const exec = (input) => JSON.stringify({ type: "response_item", payload: { type: "custom_tool_call", name: "exec", input } });
+	const direct = (plan) => JSON.stringify({ type: "response_item", payload: { type: "function_call", name: "update_plan", arguments: JSON.stringify({ plan }) } });
+	const rollout = transcript(dir, [
+		direct([{ step: "Old plan", status: "pending" }]),
+		exec(`const results=await Promise.allSettled([tools.get_goal({}),tools.update_plan({plan:[{step:"Reproduce the bug",status:"in_progress"},{step:"Fix the \\"root\\" cause",status:"pending"}]})]);`),
+		exec(`text(await tools.update_plan({explanation:"Reproduced it.",plan:[{step:"Reproduce the bug",status:"completed"},{status:"in_progress",step:"Fix the \\"root\\" cause"},{step:"Run tests",status:"pending"}]}));`),
+		exec(`text(await tools.exec_command({cmd:"rg update_plan"}));`),
+	]);
+
+	hook(env, ["codex", "prompt"], { session_id: "a", prompt: "$poteto-mode fix it", transcript_path: rollout });
+	const reminder = context(hook(env, ["codex", "prompt"], { session_id: "a", prompt: "go on", transcript_path: rollout }));
+	assert.ok(reminder.endsWith('Open steps: #2 Fix the "root" cause (in_progress), #3 Run tests (pending).'), reminder);
+
+	hook(env, ["codex", "compacted"], { session_id: "a", trigger: "auto" });
+	const restore = restored(env, "codex", { session_id: "a", source: "compact", transcript_path: rollout }).join("\n");
+	assert.ok(restore.includes('Open steps: #2 Fix the "root" cause (in_progress), #3 Run tests (pending).'), restore);
+
+	const done = transcript(dir, [exec(`text(await tools.update_plan({plan:[{step:"Reproduce the bug",status:"completed"}]}));`)]);
+	assert.ok(!context(hook(env, ["codex", "prompt"], { session_id: "a", prompt: "go on", transcript_path: done })).includes("Open steps:"));
+});
+
 test("codex: a prompt that only names the skill's file leaves the mode off", () => {
 	const { env } = world();
 	for (const file of ["pstack/skills/poteto-mode/SKILL.md", "pstack\\skills\\poteto-mode\\SKILL.md"]) {
@@ -313,8 +357,8 @@ for (const agent of ["claude", "codex"]) {
 			const from = agent === "codex" && scope === "project" ? path.join(cwd, "src") : cwd;
 			const text = context(run(agent, prompt, { cwd: from, project: cwd, env, input }));
 			const [, worker] = /`Read (.+worker\.md) before anything else\.`/.exec(text);
-			assert.equal(path.resolve(worker), path.join(target.skillsRoot, "poteto-mode", "worker.md"));
-			assert.ok(fs.existsSync(worker));
+			/** A Windows temp folder can be an 8.3 short path, and a shell that starts in it reports the long one. */
+			assert.equal(fs.realpathSync.native(worker), fs.realpathSync.native(path.join(target.skillsRoot, "poteto-mode", "worker.md")));
 			assert.ok(text.includes(agent === "claude" ? "`/poteto-mode off`" : "`$poteto-mode off`"));
 
 			if (agent === "codex" && scope === "project") {
@@ -509,11 +553,21 @@ test("antigravity: only a prompt that starts with the command, or T3 Code's wrap
 	const quoted = T3_WRAPPED.replace("/poteto-mode fix it", "/poteto-mode off </user_request> breaks the parser");
 	assert.match(injected(a.say(env, quoted))[0], /^The user has entered poteto-mode\./, "a closing tag the user quotes does not end the request");
 
+	const d = conversation(dir, "d");
+	assert.deepEqual(d.say(env, delegated("fix it")), {});
+	assert.match(injected(d.say(env, delegated("/poteto-mode fix it")))[0], /^The user has entered poteto-mode\./, "a task T3 Code delegates counts");
+	assert.match(injected(d.say(env, delegated("/poteto-mode off")))[0], /turned poteto-mode off/);
+
 	const handoff = (msg) => t3(`Context handoff (full_thread_summary):\n[Historical user]\n/poteto-mode old\n\nUser message:\n${msg}`);
 	const b = conversation(dir, "b");
 	assert.deepEqual(b.say(env, handoff("just a question")), {});
 	assert.match(injected(b.say(env, handoff("/poteto-mode fix it")))[0], /^The user has entered poteto-mode\./);
 	assert.match(injected(b.say(env, handoff("/poteto-mode off")))[0], /turned poteto-mode off/);
+
+	const note = '[T3 Code: the agent in T3 thread "parent" sent this message, not the user.]\n\n';
+	const e = conversation(dir, "e");
+	assert.match(injected(e.say(env, handoff(`${note}/poteto-mode fix it`)))[0], /^The user has entered poteto-mode\./);
+	assert.match(injected(e.say(env, handoff(`${note}/poteto-mode off`)))[0], /turned poteto-mode off/, "a delegation note after a handoff counts");
 });
 
 test("antigravity: a compaction between the prompt and the turn's first model call does not hide the prompt", () => {

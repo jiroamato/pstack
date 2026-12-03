@@ -104,6 +104,40 @@ test("refuses to overwrite a same-named skill it did not install unless forced",
 	assert.notEqual(fs.readFileSync(path.join(own, "SKILL.md"), "utf8"), "mine");
 });
 
+for (const [agent, file] of [
+	["claude", ".claude/agents/comment-sicko.md"],
+	["codex", ".codex/agents/comment-sicko.toml"],
+	["antigravity", ".agents/agents/comment-sicko.md"],
+]) {
+	test(`${agent}: refuses to overwrite a same-named agent it did not install, and a re-install keeps its own`, () => {
+		const { cwd, home } = sandbox();
+		const own = path.join(cwd, ...file.split("/"));
+		fs.mkdirSync(path.dirname(own), { recursive: true });
+		fs.writeFileSync(own, "mine");
+
+		assert.deepEqual(findConflicts(resolveTarget({ agent, scope: "project", cwd, home })), [file]);
+		assert.throws(() => install({ agent, scope: "project", cwd, home }), /not installed by pstack: .*comment-sicko/);
+		assert.equal(fs.readFileSync(own, "utf8"), "mine");
+
+		fs.rmSync(own);
+		install({ agent, scope: "project", cwd, home });
+		assert.deepEqual(findConflicts(resolveTarget({ agent, scope: "project", cwd, home })), []);
+	});
+}
+
+test("codex: takes over the agents setup-pstack copied from a plugin install", () => {
+	const { cwd, home } = sandbox();
+	const agents = path.join(home, ".codex", "agents");
+	fs.mkdirSync(agents, { recursive: true });
+	for (const name of ["comment-sicko", "poteto-agent"]) {
+		fs.copyFileSync(path.join(import.meta.dirname, "..", "pstack", "codex", "agents", `${name}.toml`), path.join(agents, `${name}.toml`));
+	}
+
+	assert.deepEqual(findConflicts(resolveTarget({ agent: "codex", scope: "global", cwd, home })), []);
+	install({ agent: "codex", scope: "global", cwd, home });
+	assert.ok(fs.readFileSync(path.join(agents, "poteto-agent.toml"), "utf8").startsWith("# Installed by npx @jiroamato/pstack."));
+});
+
 test("explains a file sitting where the skills directory should be, before touching anything", () => {
 	const { cwd, home } = sandbox();
 	fs.mkdirSync(path.join(cwd, ".claude"));
