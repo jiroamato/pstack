@@ -27,7 +27,7 @@ It asks which agent (Claude Code, Codex, or Antigravity) and where (this project
 | Codex | `.agents/skills/`, `.codex/agents/`, `.agents/pstack/`, hooks in `.codex/hooks.json` | `~/.agents/skills/`, `~/.codex/agents/`, `~/.agents/pstack/`, hooks in `~/.codex/hooks.json` |
 | Antigravity | `.agents/skills/`, `.agents/agents/`, `.agents/pstack/`, hooks in `.agents/hooks.json` | `~/.gemini/config/skills/`, `~/.gemini/config/agents/`, `~/.gemini/config/pstack/`, hooks in `~/.gemini/config/hooks.json` |
 
-A Codex and an Antigravity project install share `.agents/skills/` and `.agents/pstack/`, so uninstalling one keeps the files the other still uses.
+A Codex and an Antigravity project install share `.agents/skills/` and `.agents/pstack/`, so uninstalling one keeps the files the other still uses. Two installs also share a skills folder when one links to the other, as `~/.claude/skills` linked to `~/.agents/skills` does. Each keeps its own `pstack/` folder, and uninstalling one keeps the skills the other still uses and leaves the link in place. Until both have an install, the installer reminds you that the other agent reads these skills too, since it needs its own install for its hooks and agents.
 
 ### As a plugin
 
