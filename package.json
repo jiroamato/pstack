@@ -1,6 +1,6 @@
 {
 	"name": "@jiroamato/pstack",
-	"version": "0.25.0",
+	"version": "0.25.1",
 	"description": "poteto's pstack for Claude Code, Codex, and Antigravity. npx installer: copies the skills and agents into your project or your home directory.",
 	"keywords": [
 		"pstack",
