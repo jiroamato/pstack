@@ -357,8 +357,8 @@ for (const agent of ["claude", "codex"]) {
 			const from = agent === "codex" && scope === "project" ? path.join(cwd, "src") : cwd;
 			const text = context(run(agent, prompt, { cwd: from, project: cwd, env, input }));
 			const [, worker] = /`Read (.+worker\.md) before anything else\.`/.exec(text);
-			assert.equal(path.resolve(worker), path.join(target.skillsRoot, "poteto-mode", "worker.md"));
-			assert.ok(fs.existsSync(worker));
+			/** A Windows temp folder can be an 8.3 short path, and a shell that starts in it reports the long one. */
+			assert.equal(fs.realpathSync.native(worker), fs.realpathSync.native(path.join(target.skillsRoot, "poteto-mode", "worker.md")));
 			assert.ok(text.includes(agent === "claude" ? "`/poteto-mode off`" : "`$poteto-mode off`"));
 
 			if (agent === "codex" && scope === "project") {
