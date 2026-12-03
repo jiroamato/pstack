@@ -56,26 +56,34 @@ async function main() {
 			Object.entries(SCOPES).map(([value, spec]) => ({ value, label: `${spec.label} (${spec.describe(process.cwd())})` })),
 		));
 
-	const configDir = process.env[AGENTS[agent].configEnv] || undefined;
+	/** Each agent's folder when the user moved it, so the install also finds the other agents' installs there. */
+	const configDirs = Object.fromEntries(Object.entries(AGENTS).map(([name, spec]) => [name, process.env[spec.configEnv] || undefined]));
 	if (command === "uninstall") {
-		const removed = uninstall({ agent, scope, configDir });
+		const removed = uninstall({ agent, scope, configDirs });
 		if (!removed) return console.log(`Nothing to remove: no pstack install found for ${AGENTS[agent].label} (${scope}).`);
 		const kept = removed.kept > 0 ? ` Kept ${removed.kept} skills there that the ${removed.keptFor.join(" and ")} install also uses.` : "";
 		return console.log(`Removed ${removed.skills.length} skills and ${removed.agents.length} agents from ${removed.target.skillsRef}.${kept}`);
 	}
 
 	let force = values.force;
-	const conflicts = force ? [] : findConflicts(resolveTarget({ agent, scope, configDir }));
+	const conflicts = force ? [] : findConflicts(resolveTarget({ agent, scope, configDirs }));
 	if (conflicts.length > 0) {
 		console.log(`These already exist and were not installed by pstack: ${conflicts.join(", ")}`);
 		if (!interactive || !(await confirm("Overwrite them?"))) fail("aborted. Re-run with --force to overwrite.");
 		force = true;
 	}
 
-	const result = install({ agent, scope, force, configDir });
+	const result = install({ agent, scope, force, configDirs });
 	const verb = result.upgraded ? "Updated" : "Installed";
 	console.log(`${verb} pstack ${VERSION} for ${AGENTS[agent].label}: ${result.skills.length} skills in ${result.target.skillsRef}, ${result.agents.length} agents next to them.`);
 	if (result.hooks) console.log(`Hooks in ${result.target.hooks.settingsRef} keep poteto-mode on through later turns and compaction.`);
+	for (const other of result.linkedWithout) {
+		const label = AGENTS[other.agent].label;
+		console.log(`
+${result.target.skillsRef} is the same folder as ${other.skillsRef}, where ${label} reads skills too.
+Install pstack for ${label} as well, so ${label} gets the hooks and agents these skills use:
+  npx @jiroamato/pstack --agent ${other.agent} --scope ${scope}`);
+	}
 	console.log(NEXT_STEPS[agent](scope));
 }
 

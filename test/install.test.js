@@ -258,6 +258,54 @@ test("a Codex and an Antigravity project install share .agents/skills, and each 
 	assert.ok(!fs.existsSync(path.join(cwd, ".agents")), "nothing is left once both are gone");
 });
 
+/** A home whose `~/.claude/skills` links to `~/.agents/skills`, so Claude Code and Codex read one skills folder. */
+function linkedHome() {
+	const { cwd, home } = sandbox();
+	fs.mkdirSync(path.join(home, ".agents", "skills"), { recursive: true });
+	fs.mkdirSync(path.join(home, ".claude"));
+	fs.symlinkSync(path.join(home, ".agents", "skills"), path.join(home, ".claude", "skills"), "junction");
+	return { cwd, home };
+}
+
+for (const last of ["claude", "codex"]) {
+	test(`global installs share a skills folder linked to another, and each uninstall keeps what the other uses (${last} last)`, () => {
+		const { cwd, home } = linkedHome();
+		install({ agent: "claude", scope: "global", cwd, home });
+		assert.deepEqual(findConflicts(resolveTarget({ agent: "codex", scope: "global", cwd, home })), []);
+		install({ agent: "codex", scope: "global", cwd, home });
+		const link = path.join(home, ".claude", "skills");
+		const folder = path.join(home, ".agents", "skills");
+		const docs = { claude: path.join(home, ".claude", "pstack"), codex: path.join(home, ".agents", "pstack") };
+		assert.ok(fs.existsSync(docs.claude) && fs.existsSync(docs.codex), "each install keeps its own docs folder");
+
+		const first = last === "claude" ? "codex" : "claude";
+		const removed = uninstall({ agent: first, scope: "global", cwd, home });
+		assert.deepEqual(removed.skills, []);
+		assert.equal(removed.kept, listSkills().length);
+		assert.deepEqual(removed.keptFor, [last === "claude" ? "Claude Code" : "Codex"]);
+		assert.ok(fs.existsSync(path.join(link, "poteto-mode", "SKILL.md")));
+		assert.ok(!fs.existsSync(docs[first]), "the docs folders are separate, so the first uninstall removes its own");
+		assert.ok(fs.existsSync(path.join(docs[last], "hooks", "pstack-hook.mjs")));
+
+		uninstall({ agent: last, scope: "global", cwd, home });
+		assert.deepEqual(fs.readdirSync(folder), []);
+		assert.ok(fs.lstatSync(link).isSymbolicLink(), "the user's link stays");
+		assert.equal(fs.realpathSync.native(link), fs.realpathSync.native(folder), "and still leads to its folder");
+	});
+}
+
+test("the CLI says when a global install's skills folder is another agent's too, until that agent has its own install", () => {
+	const { cwd, home } = linkedHome();
+	const env = { ...process.env, HOME: home, USERPROFILE: home };
+	for (const key of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_HOME"]) delete env[key];
+	const cli = (...args) => execFileSync(process.execPath, [BIN, ...args, "--scope", "global"], { cwd, env, encoding: "utf8" });
+	const note = "~/.claude/skills is the same folder as ~/.agents/skills, where Codex reads skills too.\nInstall pstack for Codex as well";
+	assert.ok(cli("--agent", "claude").includes(note));
+	assert.match(cli("--agent", "codex"), /Installed pstack .* for Codex/);
+	assert.ok(!cli("--agent", "claude").includes(note));
+	assert.match(cli("uninstall", "--agent", "codex"), /Kept \d+ skills there that the Claude Code install also uses/);
+});
+
 test("every plugin manifest carries the package's version", () => {
 	const root = fileURLToPath(new URL("../pstack", import.meta.url));
 	for (const manifest of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json"]) {
