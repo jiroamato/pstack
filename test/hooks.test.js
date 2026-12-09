@@ -498,12 +498,13 @@ for (const invocation of ["/poteto-mode fix it", "/pstack:poteto-mode fix it", "
 		const { dir, env } = world();
 		const a = conversation(dir);
 		assert.deepEqual(a.say(env, "fix it"), {});
-		const [first] = injected(a.say(env, invocation));
+		const [first, adapter] = injected(a.say(env, invocation));
 		const [, skill] = /^The user has entered poteto-mode\. Follow the skill instructions in "(.+)" until the user exits the mode\./.exec(first);
 		assert.equal(path.resolve(skill), path.join(MODE, "SKILL.md"));
 		assert.ok(first.includes("antigravity.md"));
 		assert.ok(first.includes("`update_steps`"));
 		assert.ok(first.includes("`/poteto-mode off`"));
+		assert.ok(adapter.includes(body(path.join(PLUGIN_ROOT, "docs", "harness", "antigravity.md")).trim()));
 
 		a.step("PLANNER_RESPONSE");
 		assert.deepEqual(hook(env, ["antigravity", "prompt"], a.call(1, invocation)), {}, "a later model call in the same turn hears nothing");

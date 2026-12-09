@@ -548,7 +548,11 @@ function respondAntigravity({ harness, install, event, input }) {
 	const off = inject([`The user has turned poteto-mode off for this session. Stop following that skill, and do not read it for this request. Reply with one line: ${OFF_REASON}`]);
 	const enter = (scan) => {
 		writeMarker(session, { harness: "antigravity", since: marker && !marker.exited ? marker.since : new Date().toISOString(), scan, restored: scan.checkpoints });
-		return inject([capsule(harness, install, session, true, input.transcriptPath)]);
+		/** Antigravity blocks `read_file` under `~/.gemini/config/pstack/`, so a global copied install cannot read its adapter from disk. */
+		const adapter = fs.existsSync(install.adapter)
+			? `The ${harness.name} adapter (${posix(install.adapter)}) follows verbatim, so you do not need to read that file:\n\n${fs.readFileSync(install.adapter, "utf8").trim()}`
+			: "";
+		return inject([capsule(harness, install, session, true, input.transcriptPath), adapter].filter(Boolean));
 	};
 	const firstCall = input.invocationNum === 0;
 
