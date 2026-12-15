@@ -38,7 +38,7 @@ pstack skills use Cursor names. In Antigravity, read this file once per session,
 | --- | --- |
 | A `claude-*`, `gpt-*`, or `grok-*` slug | `invoke_subagent` takes no model name. Omit `Model` so the agent runs on the session model, and say so. In T3 Code another provider can run it. See [T3 Code](#t3-code). |
 | A `gemini-*` slug | pstack uses one Gemini model, Gemini 4 Neon, and expects the session to run on it, as an Antigravity Ultra session can. Omit `Model` so the agent runs on the session model. When the session runs another model, say which model ran. Never pass `pro`, `flash`, or `flash_lite`. Antigravity's server picks the Gemini model behind each tier. |
-| The effort in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh-fast` | Drop it. `invoke_subagent` takes no effort. |
+| The effort or `-fast` in a slug, such as the `xhigh` in `claude-opus-5-5-xhigh` | Drop it. `invoke_subagent` takes no effort and no fast option. In T3 Code, see [T3 Code](#t3-code). |
 | `auto` or `inherit-parent` | Omit `Model`, which means `inherit`. `poteto-agent` already runs on the session model, so where a skill says to spawn `generalPurpose` for these values, still spawn `TypeName: "poteto-agent"`. |
 | A role value `<model> <effort>`, such as `gemini-4-neon xhigh` | Map `<model>` with the rows above, and drop the effort. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md`. Antigravity rereads it before every turn, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
@@ -96,6 +96,6 @@ Antigravity has no Cursor Automations, Bugbot, Cursor cloud agents, or built-in 
 When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
 
 - pstack uses one Gemini model, `gemini-4-neon`. A `gemini-*` slug runs on it at the slug's effort, and never on another Gemini model.
-- A `-fast` slug turns on the model's fast option when `orchestrator_capabilities` lists one for it.
+- Fast mode follows the session. `orchestrator_capabilities` gives the session's own options in `inheritedOptions`. The session is in fast mode when they hold `fastMode: true` or a `serviceTier` other than `default`. Only then, turn on the fast option of each child whose model lists one, which is `fastMode: true` or `serviceTier: "priority"`. In every other case leave it off, and run a `-fast` slug as the same slug without `-fast`.
 - When no provider can run `gemini-4-neon`, a `gemini-*` slug, and a `grok-*` slug that no provider can run, take the first model that is not Gemini from the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
 - `delegate_task` takes no agent type. So in a seat that T3 Code runs, the task's `worker.md` line is followed, for `poteto-agent`, by "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", and for `comment-sicko`, by the body of its agent file, each with absolute paths.
