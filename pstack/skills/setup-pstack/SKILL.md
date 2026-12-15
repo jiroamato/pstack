@@ -25,7 +25,7 @@ The default role-to-model mapping is the rule shape shown in step 5 below. If `~
 
 Older defaults put another Gemini model, then `gemini-4-neon-high`, in the panel seat. So in any rule, a `gemini-4-neon-high` entry, or a `gemini-4-*` entry other than `gemini-4-neon-*`, in a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) is an old default. Each one becomes `gemini-4-neon-xhigh`. A Gemini 4 Neon entry at any other level is the user's choice and stays. Tell the user which entries you replaced.
 
-Older defaults ended every Opus 5.5 value in `-fast`. Fast mode now follows the parent chat, so in any rule, drop `-fast` from every value that ends in it. Tell the user which values you changed.
+Older defaults ended every Opus 5.5 value in `-fast`. Fast mode now follows the parent chat, so in any rule, drop `-fast` from every entry that ends in it, panel list entries included. Tell the user which entries you changed.
 
 A rule without the `# defaults: 3` line comes from an older setup. That setup wrote a line for every role, so some of its values are old defaults, not choices. Before step 3, replace these values:
 

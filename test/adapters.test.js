@@ -96,9 +96,8 @@ test("every adapter has the same T3 Code section", () => {
 	for (const other of others) assert.equal(other, claude);
 });
 
-test("no skill or adapter names a `-fast` model slug", () => {
-	const files = [...markdown(SKILLS), ...markdown(path.join(PLUGIN_ROOT, "docs"))];
-	const fast = files.filter((file) => /\b(claude|gemini|gpt|grok)-[\w.-]*-fast\b/.test(fs.readFileSync(file, "utf8")));
+test("no Markdown file in pstack names a `-fast` model slug", () => {
+	const fast = markdown(PLUGIN_ROOT).filter((file) => /\b(claude|gemini|gpt|grok)-[\w.-]*-fast\b/.test(fs.readFileSync(file, "utf8")));
 	assert.deepEqual(
 		fast.map((file) => path.relative(PLUGIN_ROOT, file)),
 		[],
