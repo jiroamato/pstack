@@ -32,7 +32,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 
 | Cursor | Claude Code |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "opus"` and `effort: "xhigh"`. `model` takes only `opus`, `sonnet`, `haiku`, `fable`. Drop `-fast`. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "opus"` and `effort: "xhigh"`. `model` takes only `opus`, `sonnet`, `haiku`, `fable`. Drop `-fast`. `Agent` has no fast option, so pass nothing for fast mode. In T3 Code, see [T3 Code](#t3-code). |
 | A `gemini-*` or other non-Claude slug | Omit `model` so the agent runs on the session model, and say so. |
 | `auto` or `inherit-parent` | Omit `model`. `poteto-agent` already runs on the session model, so where a skill says to spawn `generalPurpose` for these values, still spawn `poteto-agent`. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.claude/rules/pstack-models.md`. Claude Code loads it into every new session, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
@@ -44,7 +44,7 @@ Claude Code loads every `.md` file in `~/.claude/rules/` into each new session, 
 
 - Detect. The detected models are the `model` values that the `Agent` tool schema lists, each with an effort from its `effort` values. Write a real model as `<model> <effort>`, such as `opus xhigh`. The effort is the last token, so the budget step works as written.
 - Load. If `~/.claude/rules/pstack-models.md` is missing and `~/.pstack/models.md` exists, an older version of this port wrote it. Read its `## claude-code` section as the current choices, and tell the user the old file can be deleted.
-- Defaults. Map each default slug with the rows above: `claude-opus-5-5-xhigh-fast` is `opus xhigh`, `claude-opus-5-5-high-fast` is `opus high`, `claude-fable-5-2-high` is `fable high`, and `gemini-4-neon-xhigh` is `inherit-parent`.
+- Defaults. Map each default slug with the rows above: `claude-opus-5-5-xhigh` is `opus xhigh`, `claude-opus-5-5-high` is `opus high`, `claude-fable-5-2-high` is `fable high`, and `gemini-4-neon-xhigh` is `inherit-parent`.
 - T3 Code. When the session lists `delegate_task`, the detected models also include the models that `orchestrator_capabilities` lists for other providers, except Gemini models other than `gemini-4-neon`. Write one as `<model> <effort>`, such as `gpt-6.2-sol xhigh`. The default for `gemini-4-neon-xhigh` is then the model that [T3 Code](#t3-code) gives it, not `inherit-parent`.
 - Write. Write `~/.claude/rules/pstack-models.md` with no frontmatter, then the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `CLAUDE.md` or `AGENTS.md`.
 
@@ -96,6 +96,6 @@ Rows that [jiroamato/pstack](https://github.com/jiroamato/pstack) adds for names
 When the session lists `delegate_task`, T3 Code's own instructions say which provider runs a model, and they win over the rows above.
 
 - pstack uses one Gemini model, `gemini-4-neon`. A `gemini-*` slug runs on it at the slug's effort, and never on another Gemini model.
-- A `-fast` slug turns on the model's fast option when `orchestrator_capabilities` lists one for it.
+- Fast mode follows the session. `orchestrator_capabilities` gives the session's own options in `inheritedOptions`. The session is in fast mode when they have `fastMode` with the value `true`, or `serviceTier` with a value other than `default`. Only then, turn on the fast option of each child whose model lists one, which is `fastMode: true` or `serviceTier: "priority"`. In every other case set that option off, with `fastMode: false` or `serviceTier: "default"`, and run a `-fast` slug as the same slug without `-fast`.
 - When no provider can run `gemini-4-neon`, a `gemini-*` slug, and a `grok-*` slug that no provider can run, take the first model that is not Gemini from the first provider that is not Claude and can run a child, at the slug's effort. With no such provider, the rows above apply.
 - `delegate_task` takes no agent type. So in a seat that T3 Code runs, the task's `worker.md` line is followed, for `poteto-agent`, by "Read `<pstack>/skills/poteto-mode/SKILL.md` in full before any work", and for `comment-sicko`, by the body of its agent file, each with absolute paths.

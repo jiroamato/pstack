@@ -96,6 +96,14 @@ test("every adapter has the same T3 Code section", () => {
 	for (const other of others) assert.equal(other, claude);
 });
 
+test("no Markdown file in pstack names a `-fast` model slug", () => {
+	const fast = markdown(PLUGIN_ROOT).filter((file) => /\b(claude|gemini|gpt|grok)-[\w.-]*-fast\b/.test(fs.readFileSync(file, "utf8")));
+	assert.deepEqual(
+		fast.map((file) => path.relative(PLUGIN_ROOT, file)),
+		[],
+	);
+});
+
 test("every skill that uses a Cursor name links every adapter", () => {
 	const used = new Set([...cursorNamesBySkill().values()].flat());
 	const unlinked = [...used].filter((skill) => {
