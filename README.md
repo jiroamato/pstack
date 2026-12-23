@@ -104,7 +104,7 @@ Upstream pstack ships a Claude Code build. Each skill in it opens with one line 
 
 Upstream's Cursor-only `automations/benny` pack is not in its Claude Code build, so it is not here either.
 
-This port tracks upstream 0.15.50. The commit is `metadata.upstreamCommit` in `pstack/.claude-plugin/plugin.json`.
+This port tracks upstream 0.15.51. The commit is `metadata.upstreamCommit` in `pstack/.claude-plugin/plugin.json`.
 
 ### Syncing upstream
 
